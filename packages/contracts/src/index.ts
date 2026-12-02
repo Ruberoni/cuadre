@@ -23,6 +23,7 @@ export {
   UNITS_OF_MEASURE,
   type UnitOfMeasure,
 } from "./catalog/products.ts";
+export { DOCUMENT_STATUSES, type DocumentStatus, DocumentTotals } from "./documents.ts";
 export {
   CorrectExchangeRateRequest,
   CurrentExchangeRateResponse,
@@ -41,6 +42,11 @@ export {
   ListExchangeRatesResponse,
   RecordExchangeRateRequest,
 } from "./exchange-rates/exchange-rates.ts";
+export {
+  ListOnHandBalancesResponse,
+  ON_HAND_ROLES,
+  OnHandBalance,
+} from "./inventory/on-hand.ts";
 export { CurrencySchema, MoneyDto } from "./money.ts";
 export {
   CreateCustomerRequest,
@@ -89,7 +95,6 @@ export {
   type SupplierIssueCode,
   type SupplierSortField,
 } from "./partners/suppliers.ts";
-export { DocumentTotals } from "./purchasing/document-totals.ts";
 export {
   CONTROL_NUMBER_MAX_LENGTH,
   CreateGoodsReceiptRequest,
@@ -109,8 +114,6 @@ export {
   UpdateGoodsReceiptRequest,
 } from "./purchasing/goods-receipts.ts";
 export {
-  DOCUMENT_STATUSES,
-  type DocumentStatus,
   ListPurchaseOrdersQuery,
   ListPurchaseOrdersResponse,
   PURCHASE_ORDER_ISSUE_CODES,
@@ -127,3 +130,19 @@ export {
   PurchaseOrderTotals,
   SavePurchaseOrderRequest,
 } from "./purchasing/purchase-orders.ts";
+export {
+  ListSalesOrdersQuery,
+  ListSalesOrdersResponse,
+  SALES_ORDER_ISSUE_CODES,
+  SALES_ORDER_ROLES,
+  SALES_ORDERS_PAGE_SIZE,
+  SalesOrder,
+  SalesOrderCustomer,
+  SalesOrderIdParam,
+  type SalesOrderIssueCode,
+  SalesOrderLine,
+  SalesOrderLineInput,
+  SalesOrderSummary,
+  SalesOrderTotals,
+  SaveSalesOrderRequest,
+} from "./sales/sales-orders.ts";

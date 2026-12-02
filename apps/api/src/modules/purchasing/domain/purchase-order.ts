@@ -15,6 +15,7 @@ import {
   type FieldIssue,
   type IssuePreconditionFailure,
   invalid,
+  isUuid,
   type Money,
   money,
   ok,
@@ -91,11 +92,7 @@ export type StoredPurchaseOrder = {
 
 export type PurchaseOrderValidationFailure = ValidationFailure<string, PurchaseOrderIssueCode>;
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export function isUuid(value: string): boolean {
-  return UUID_PATTERN.test(value);
-}
+export { isUuid };
 
 /**
  * Validates a draft purchase order against all domain rules (ADR-005, ADR-013) and collects every
