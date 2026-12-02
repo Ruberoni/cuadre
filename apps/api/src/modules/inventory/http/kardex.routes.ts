@@ -19,7 +19,7 @@ import { GET_KARDEX_ERROR_STATUS } from "./error-status.ts";
 
 const json = <T extends z.ZodType>(schema: T) => ({ "application/json": { schema } });
 
-export const getKardexRoute = createRoute({
+const getKardexRoute = createRoute({
   method: "get",
   path: "/kardex/{productId}",
   middleware: [allowRoles(KARDEX_ROLES.read)] as const,

@@ -126,7 +126,7 @@ export type LedgerMovementInput = {
   readonly referenceId: string;
 };
 
-export type StockLedgerEntry = {
+type StockLedgerEntry = {
   readonly id: string;
   readonly documentDate: string;
   readonly direction: "INBOUND" | "OUTBOUND";

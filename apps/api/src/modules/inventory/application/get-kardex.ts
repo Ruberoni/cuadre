@@ -16,7 +16,7 @@ import type {
 
 export type GetKardexError = "NOT_FOUND";
 
-export type KardexViewEntry = {
+type KardexViewEntry = {
   readonly id: string;
   readonly documentDate: string;
   readonly direction: "INBOUND" | "OUTBOUND";
