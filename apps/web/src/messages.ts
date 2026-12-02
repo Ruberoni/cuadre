@@ -817,7 +817,6 @@ export const salesOrdersMessages = {
   },
   loadError: "No se pudo cargar la lista de pedidos. Revisar la conexión e intentar de nuevo.",
   detailLoadError: "No se pudo cargar el pedido. Revisar la conexión e intentar de nuevo.",
-  notFound: "No se encontró el pedido.",
   retry: "Reintentar",
   form: {
     customer: "Cliente",

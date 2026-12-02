@@ -1,5 +1,5 @@
 import { ListOnHandBalancesResponse, ON_HAND_ROLES } from "@cuadre/contracts";
-import { QUANTITY_DECIMALS, QUANTITY_SCALE } from "@cuadre/shared-kernel";
+import { type Quantity, quantityToString } from "@cuadre/shared-kernel";
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { allowRoles } from "../../../auth/roles.ts";
 import {
@@ -8,14 +8,6 @@ import {
   unauthorizedResponse,
 } from "../../../http/api-error.ts";
 import type { InventoryRepository } from "../application/inventory-repository.ts";
-
-function scaledToString(scaled: bigint): string {
-  const whole = scaled / QUANTITY_SCALE;
-  const frac = scaled % QUANTITY_SCALE;
-  if (frac === 0n) return whole.toString();
-  const fracText = frac.toString().padStart(QUANTITY_DECIMALS, "0").replace(/0+$/, "");
-  return `${whole.toString()}.${fracText}`;
-}
 
 const listOnHandRoute = createRoute({
   method: "get",
@@ -41,7 +33,7 @@ export function createInventoryRoutes(repository: InventoryRepository): OpenAPIH
       {
         items: balances.map((b) => ({
           productId: b.productId,
-          onHand: scaledToString(b.onHandScaled),
+          onHand: quantityToString({ scaled: b.onHandScaled } as Quantity),
         })),
       },
       200,
