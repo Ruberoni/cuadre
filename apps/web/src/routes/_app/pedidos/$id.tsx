@@ -6,7 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SalesOrderEditor } from "@/features/sales/sales-order-editor";
-import { defaultSalesOrdersSearch } from "@/features/sales/search";
+import { defaultPagedSearch } from "@/lib/search";
 import { salesOrdersMessages } from "@/messages";
 
 export const Route = createFileRoute("/_app/pedidos/$id")({
@@ -53,7 +53,7 @@ function SalesOrderDetailPage() {
         </Alert>
         <div>
           <Button asChild variant="outline">
-            <Link to="/pedidos" search={defaultSalesOrdersSearch}>
+            <Link to="/pedidos" search={defaultPagedSearch}>
               {salesOrdersMessages.form.back}
             </Link>
           </Button>

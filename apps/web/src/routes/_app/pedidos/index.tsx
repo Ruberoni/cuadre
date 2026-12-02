@@ -7,12 +7,12 @@ import { type Column, DataTable, Pager } from "@/components/data-table";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { salesOrdersSearchSchema } from "@/features/sales/search";
 import { formatDate, formatMoney } from "@/lib/format";
+import { pagedSearchSchema } from "@/lib/search";
 import { documentStatusLabels, salesOrdersMessages } from "@/messages";
 
 export const Route = createFileRoute("/_app/pedidos/")({
-  validateSearch: salesOrdersSearchSchema,
+  validateSearch: pagedSearchSchema,
   component: SalesOrdersListPage,
 });
 

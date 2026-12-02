@@ -7,12 +7,12 @@ import { type Column, DataTable, Pager } from "@/components/data-table";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { purchaseOrdersSearchSchema } from "@/features/purchasing/search";
 import { formatDate, formatMoney } from "@/lib/format";
+import { pagedSearchSchema } from "@/lib/search";
 import { documentStatusLabels, purchaseOrdersMessages } from "@/messages";
 
 export const Route = createFileRoute("/_app/ordenes-de-compra/")({
-  validateSearch: purchaseOrdersSearchSchema,
+  validateSearch: pagedSearchSchema,
   component: PurchaseOrdersListPage,
 });
 
