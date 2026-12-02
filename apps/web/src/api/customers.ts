@@ -19,6 +19,33 @@ export function useCustomers(query: ListCustomersQuery, enabled = true) {
   });
 }
 
+/** Fetches every page of customers so select lists show all customers. */
+export function useAllCustomers(enabled = true) {
+  return useQuery({
+    queryKey: ["customers", "all"],
+    queryFn: async () => {
+      const first = unwrapOrThrow(
+        await apiRequest(
+          partnerListPath("/customers", { sort: "name", order: "asc", page: 1 }),
+          ListCustomersResponse,
+        ),
+      );
+      const totalPages = Math.ceil(first.total / first.pageSize);
+      if (totalPages <= 1) return first.items;
+      const rest = await Promise.all(
+        Array.from({ length: totalPages - 1 }, (_, i) =>
+          apiRequest(
+            partnerListPath("/customers", { sort: "name", order: "asc", page: i + 2 }),
+            ListCustomersResponse,
+          ).then(unwrapOrThrow),
+        ),
+      );
+      return [...first.items, ...rest.flatMap((page) => page.items)];
+    },
+    enabled,
+  });
+}
+
 export function createCustomer(request: CreateCustomerRequest) {
   return apiRequest("/customers", Customer, { method: "POST", body: request });
 }

@@ -1,7 +1,7 @@
-import type { PurchaseOrder } from "@cuadre/contracts";
+import type { MoneyDto } from "@cuadre/contracts";
 import type { Currency } from "@cuadre/shared-kernel";
 import { formatBcvRate, formatMoney } from "@/lib/format";
-import { purchaseOrdersMessages } from "@/messages";
+import { documentTotalsMessages } from "@/messages";
 
 export function TotalsCard({
   currency,
@@ -18,9 +18,9 @@ export function TotalsCard({
   ivaReduced: number;
   total: number;
   frozenRate?: string | null;
-  vesTotalEquivalent?: PurchaseOrder["vesTotalEquivalent"];
+  vesTotalEquivalent?: MoneyDto | null;
 }) {
-  const t = purchaseOrdersMessages.form.totals;
+  const t = documentTotalsMessages;
   return (
     <div className="ml-auto w-96 rounded-md border border-border p-4">
       <dl className="flex flex-col gap-2 text-body">

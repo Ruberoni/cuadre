@@ -5,6 +5,7 @@ import {
   PRODUCT_ROLES,
   PURCHASE_ORDER_ROLES,
   type Role,
+  SALES_ORDER_ROLES,
   type SessionUser,
   SUPPLIER_ROLES,
 } from "@cuadre/contracts";
@@ -30,6 +31,7 @@ import { defaultPartnersSearch } from "@/features/partners/search";
 import { defaultProductsSearch } from "@/features/products/search";
 import { defaultGoodsReceiptsSearch } from "@/features/purchasing/goods-receipts-search";
 import { defaultPurchaseOrdersSearch } from "@/features/purchasing/search";
+import { defaultSalesOrdersSearch } from "@/features/sales/search";
 import { formatBcvRate, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { roleLabels, shellMessages } from "@/messages";
@@ -81,7 +83,8 @@ type NavRoute =
   | "/proveedores"
   | "/ordenes-de-compra"
   | "/recepciones-de-mercancia"
-  | "/clientes";
+  | "/clientes"
+  | "/pedidos";
 
 // Grouped sidebar items for screens that exist, each with the roles that see it (PLAN → Roles).
 const NAV_GROUPS: readonly NavGroup<NavRoute>[] = [
@@ -113,7 +116,10 @@ const NAV_GROUPS: readonly NavGroup<NavRoute>[] = [
   {
     id: "sales",
     label: shellMessages.navGroups.sales,
-    items: [{ to: "/clientes", label: shellMessages.customers, roles: CUSTOMER_ROLES.read }],
+    items: [
+      { to: "/clientes", label: shellMessages.customers, roles: CUSTOMER_ROLES.read },
+      { to: "/pedidos", label: shellMessages.salesOrders, roles: SALES_ORDER_ROLES.read },
+    ],
   },
 ];
 
@@ -130,6 +136,8 @@ function defaultSearchFor(to: NavRoute) {
       return defaultPurchaseOrdersSearch;
     case "/recepciones-de-mercancia":
       return defaultGoodsReceiptsSearch;
+    case "/pedidos":
+      return defaultSalesOrdersSearch;
   }
 }
 

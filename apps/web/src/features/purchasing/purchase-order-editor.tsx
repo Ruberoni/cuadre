@@ -21,6 +21,7 @@ import { useProducts } from "@/api/products";
 import { useSuppliers } from "@/api/suppliers";
 import { useSignedInUser, useStatusAnnouncer } from "@/components/app-layout";
 import { MoneyInput, toMoney } from "@/components/money-input";
+import { TotalsCard } from "@/components/totals-card";
 import { Alert } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -52,7 +53,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { defaultPurchaseOrdersSearch } from "@/features/purchasing/search";
-import { TotalsCard } from "@/features/purchasing/totals-card";
 import {
   formatAmount,
   formatDate,

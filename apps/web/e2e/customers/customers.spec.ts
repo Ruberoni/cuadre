@@ -207,7 +207,11 @@ test.describe("customers role restriction", () => {
       const nav = page.getByRole("navigation", { name: "Principal" });
       await expect(nav.getByRole("link", { name: "Productos" })).toBeVisible();
       await expect(nav.getByRole("link", { name: "Clientes" })).toHaveCount(0);
-      await expect(nav.getByText("Ventas")).toHaveCount(0);
+      if (role === "purchasing") {
+        await expect(nav.getByText("Ventas")).toHaveCount(0);
+      } else {
+        await expect(nav.getByRole("link", { name: "Pedidos" })).toBeVisible();
+      }
 
       await page.goto("/clientes");
       await expect(page.getByRole("alert")).toHaveText(

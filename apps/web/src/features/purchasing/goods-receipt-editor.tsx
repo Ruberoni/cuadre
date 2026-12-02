@@ -24,6 +24,7 @@ import type { ApiResult } from "@/api/client";
 import { usePurchaseOrder, usePurchaseOrders } from "@/api/purchase-orders";
 import { useSignedInUser, useStatusAnnouncer } from "@/components/app-layout";
 import { MoneyInput, toMoney } from "@/components/money-input";
+import { TotalsCard } from "@/components/totals-card";
 import { Alert } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -55,7 +56,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { defaultGoodsReceiptsSearch } from "@/features/purchasing/goods-receipts-search";
-import { TotalsCard } from "@/features/purchasing/totals-card";
 import {
   formatAmount,
   formatDate,

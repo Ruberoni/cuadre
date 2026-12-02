@@ -46,7 +46,10 @@ describe("visibleNavGroups", () => {
     {
       id: "sales",
       label: "Ventas",
-      items: [{ to: "/clientes", label: "Clientes", roles: ["admin", "sales"] }],
+      items: [
+        { to: "/clientes", label: "Clientes", roles: ["admin", "sales"] },
+        { to: "/pedidos", label: "Pedidos", roles: ["admin", "sales", "warehouse"] },
+      ],
     },
   ];
 
@@ -61,9 +64,20 @@ describe("visibleNavGroups", () => {
       "Compras",
     ]);
     expect(visibleNavGroups(groups, "sales").map((g) => g.label)).toEqual(["General", "Ventas"]);
+    expect(visibleNavGroups(groups, "warehouse").map((g) => g.label)).toEqual([
+      "General",
+      "Ventas",
+    ]);
   });
 
   it("omits empty groups for roles that cannot access any item in them", () => {
-    expect(visibleNavGroups(groups, "warehouse").map((g) => g.label)).toEqual(["General"]);
+    const salesOnly: readonly NavGroup[] = [
+      {
+        id: "sales",
+        label: "Ventas",
+        items: [{ to: "/clientes", label: "Clientes", roles: ["admin", "sales"] }],
+      },
+    ];
+    expect(visibleNavGroups(salesOnly, "warehouse")).toEqual([]);
   });
 });
