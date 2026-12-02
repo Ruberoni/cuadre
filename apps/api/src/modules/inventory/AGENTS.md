@@ -8,10 +8,11 @@ Stock of each product: on-hand quantity and total stock value in USD, plus the s
 domain/           pure rules, no I/O: StockBalance, computeInboundCostUsd, applyInboundMovement, deriveAverageCostUsd (exact fraction), deriveRoundedAverageCostUsd
 application/      recordInboundMovementsUseCase + the repository port
 infrastructure/   inventory.table.ts (Drizzle, schema `inventory`), Drizzle repository
-index.ts          the ONLY public API: createInventoryModule({ db }) -> { recordInboundMovements, getStockBalance }
+http/             Hono/OpenAPI routes (`GET /inventory/on-hand`)
+index.ts          the ONLY public API: createInventoryModule({ db }) -> { routes, recordInboundMovements, getStockBalance }
 ```
 
-No HTTP routes yet: the module is called synchronously by other modules.
+Read-only `GET /inventory/on-hand` is open to every role (`PLAN → Roles`). Write movements are called synchronously by other modules.
 
 ## Local rules
 

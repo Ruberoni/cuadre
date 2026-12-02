@@ -77,5 +77,13 @@ export function createDrizzleInventoryRepository(db: Db): InventoryRepository {
         .limit(1);
       return row === undefined ? zeroStockBalance(productId) : toBalance(row);
     },
+
+    async listAllBalances(executor: DbTransaction | undefined) {
+      const rows = await (executor ?? db)
+        .select()
+        .from(stockBalancesTable)
+        .orderBy(asc(stockBalancesTable.productId));
+      return rows.map(toBalance);
+    },
   };
 }

@@ -140,22 +140,46 @@ export function createDrizzlePartnerRepository(db: Db): PartnerRepository {
     },
 
     async findSupplierById(id, tx = db) {
-      const [row] = await tx
-        .select()
-        .from(partnersTable)
-        .where(and(eq(partnersTable.id, id), eq(partnersTable.isSupplier, true)))
-        .limit(1);
-      return row === undefined ? null : toPartner(row);
+      return findByIdAndRole(tx, id, "supplier");
     },
 
     async findSuppliersByIds(ids, tx = db) {
-      const uniqueIds = [...new Set(ids)];
-      if (uniqueIds.length === 0) return new Map();
-      const rows = await tx
-        .select()
-        .from(partnersTable)
-        .where(and(inArray(partnersTable.id, uniqueIds), eq(partnersTable.isSupplier, true)));
-      return new Map(rows.map((row) => [row.id, toPartner(row)]));
+      return findByIdsAndRole(tx, ids, "supplier");
+    },
+
+    async findCustomerById(id, tx = db) {
+      return findByIdAndRole(tx, id, "customer");
+    },
+
+    async findCustomersByIds(ids, tx = db) {
+      return findByIdsAndRole(tx, ids, "customer");
     },
   };
+}
+
+async function findByIdAndRole(
+  tx: Parameters<PartnerRepository["findSupplierById"]>[1] & object,
+  id: string,
+  role: PartnerRole,
+): Promise<Partner | null> {
+  const [row] = await tx
+    .select()
+    .from(partnersTable)
+    .where(and(eq(partnersTable.id, id), eq(roleColumn(role), true)))
+    .limit(1);
+  return row === undefined ? null : toPartner(row);
+}
+
+async function findByIdsAndRole(
+  tx: Parameters<PartnerRepository["findSuppliersByIds"]>[1] & object,
+  ids: readonly string[],
+  role: PartnerRole,
+): Promise<Map<string, Partner>> {
+  const uniqueIds = [...new Set(ids)];
+  if (uniqueIds.length === 0) return new Map();
+  const rows = await tx
+    .select()
+    .from(partnersTable)
+    .where(and(inArray(partnersTable.id, uniqueIds), eq(roleColumn(role), true)));
+  return new Map(rows.map((row) => [row.id, toPartner(row)]));
 }
