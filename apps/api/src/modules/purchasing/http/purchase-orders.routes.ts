@@ -19,6 +19,7 @@ import {
   openApiOptions,
   unauthorizedResponse,
 } from "../../../http/api-error.ts";
+import { toDocumentTotalsDto } from "../../../http/document-totals-dto.ts";
 import { createPurchaseOrderUseCase } from "../application/create-purchase-order.ts";
 import { deletePurchaseOrderUseCase } from "../application/delete-purchase-order.ts";
 import { getPurchaseOrderUseCase } from "../application/get-purchase-order.ts";
@@ -33,7 +34,6 @@ import type {
   PurchasingLookups,
 } from "../application/purchase-order-repository.ts";
 import { updatePurchaseOrderUseCase } from "../application/update-purchase-order.ts";
-import { toDocumentTotalsDto } from "./document-totals-dto.ts";
 import {
   CREATE_PURCHASE_ORDER_ERROR_STATUS,
   DELETE_PURCHASE_ORDER_ERROR_STATUS,

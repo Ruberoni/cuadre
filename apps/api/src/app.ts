@@ -10,6 +10,7 @@ import { createExchangeRatesModule } from "./modules/exchange-rates/index.ts";
 import { createInventoryModule } from "./modules/inventory/index.ts";
 import { createPartnersModule } from "./modules/partners/index.ts";
 import { createPurchasingModule } from "./modules/purchasing/index.ts";
+import { createSalesModule } from "./modules/sales/index.ts";
 
 export function createApp({ db, auth, today }: { db: Db; auth: Auth; today?: () => string }) {
   const app = new OpenAPIHono(openApiOptions);
@@ -52,12 +53,20 @@ export function createApp({ db, auth, today }: { db: Db; auth: Auth; today?: () 
     findGoodsReceiptInvoiceNumbersByIds: (ids) =>
       purchasing.findGoodsReceiptInvoiceNumbersByIds(ids),
   });
+  const sales = createSalesModule({
+    db,
+    partners,
+    catalog,
+    ...(today === undefined ? {} : { today }),
+  });
 
   app.route("/api", catalog.routes);
   app.route("/api", exchangeRates.routes);
+  app.route("/api", inventory.onHandRoutes);
   app.route("/api", inventoryRoutes);
   app.route("/api", partners.routes);
   app.route("/api", purchasing.routes);
+  app.route("/api", sales.routes);
 
   app.doc("/openapi.json", {
     openapi: "3.1.0",

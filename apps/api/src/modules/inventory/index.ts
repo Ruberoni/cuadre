@@ -6,6 +6,7 @@ import type { InboundMovementInput, KardexLookups } from "./application/inventor
 import { recordInboundMovementsUseCase } from "./application/record-inbound-movements.ts";
 import { deriveAverageCostUsd, deriveRoundedAverageCostUsd } from "./domain/stock.ts";
 import { createKardexRoutes } from "./http/kardex.routes.ts";
+import { createInventoryRoutes } from "./http/on-hand.routes.ts";
 import { createDrizzleInventoryRepository } from "./infrastructure/drizzle-inventory-repository.ts";
 
 export type {
@@ -18,6 +19,8 @@ export function createInventoryModule({ db }: { db: Db }) {
   const repository = createDrizzleInventoryRepository(db);
 
   return {
+    /** Mounted by the app under `/api`. */
+    onHandRoutes: createInventoryRoutes(repository),
     /**
      * Raises stock inside the caller's transaction (ADR-008); `unitCost` is in the document's
      * currency, excluding IVA, and a VES cost converts at the document's `frozenRate` (ADR-007).

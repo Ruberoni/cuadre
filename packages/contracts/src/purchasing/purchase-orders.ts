@@ -1,14 +1,12 @@
 import { z } from "zod";
 import type { Role } from "../auth/session.ts";
 import { TAX_RATES, UNITS_OF_MEASURE } from "../catalog/products.ts";
+import { DOCUMENT_STATUSES, DocumentTotals } from "../documents.ts";
 import { CurrencySchema, MoneyDto } from "../money.ts";
-import { DocumentTotals } from "./document-totals.ts";
 
 export const PURCHASE_ORDERS_PAGE_SIZE = 25;
 
-/** Document lifecycle states (ADR-013, GLOSSARY). */
-export const DOCUMENT_STATUSES = ["DRAFT", "ISSUED"] as const;
-export type DocumentStatus = (typeof DOCUMENT_STATUSES)[number];
+export { DOCUMENT_STATUSES };
 
 /**
  * Who may call the purchase-order routes (PLAN → Roles):

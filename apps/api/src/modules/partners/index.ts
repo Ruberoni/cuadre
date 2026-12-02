@@ -24,10 +24,25 @@ export function createPartnersModule({ db }: { db: Db }) {
     /** Batch read-only supplier lookup by ids for other modules (ADR-001, ADR-008). */
     findSuppliersByIds: (ids: readonly string[], tx?: DbExecutor) =>
       partners.findSuppliersByIds(ids, tx),
+    /** Read-only customer lookup by id for other modules (ADR-001, ADR-008). */
+    findCustomerById: (id: string, tx?: DbExecutor) => partners.findCustomerById(id, tx),
+    /** Batch read-only customer lookup by ids for other modules (ADR-001, ADR-008). */
+    findCustomersByIds: (ids: readonly string[], tx?: DbExecutor) =>
+      partners.findCustomersByIds(ids, tx),
     /** Read-only list of suppliers for seeding. */
     listAllSuppliers: async () =>
       (
         await partners.listByRole("supplier", {
+          sort: "name",
+          order: "asc",
+          page: 1,
+          pageSize: 100,
+        })
+      ).items,
+    /** Read-only list of customers for seeding. */
+    listAllCustomers: async () =>
+      (
+        await partners.listByRole("customer", {
           sort: "name",
           order: "asc",
           page: 1,

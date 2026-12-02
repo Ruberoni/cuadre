@@ -17,3 +17,9 @@ export type ValidationFailure<Field extends string = string, Code extends string
 export const invalid = <Field extends string, Code extends string>(
   issues: readonly FieldIssue<Field, Code>[],
 ): ValidationFailure<Field, Code> => ({ ok: false, error: "VALIDATION_ERROR", issues });
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuid(value: string): boolean {
+  return UUID_PATTERN.test(value);
+}

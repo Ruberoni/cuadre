@@ -27,6 +27,30 @@ export function useProducts(query: ListProductsQuery, enabled = true) {
   });
 }
 
+/** Fetches every page of products so comboboxes show the entire catalog. */
+export function useAllProducts(enabled = true) {
+  return useQuery({
+    queryKey: ["products", "all"],
+    queryFn: async () => {
+      const first = unwrapOrThrow(
+        await apiRequest(listPath({ sort: "sku", order: "asc", page: 1 }), ListProductsResponse),
+      );
+      const totalPages = Math.ceil(first.total / first.pageSize);
+      if (totalPages <= 1) return first.items;
+      const rest = await Promise.all(
+        Array.from({ length: totalPages - 1 }, (_, i) =>
+          apiRequest(
+            listPath({ sort: "sku", order: "asc", page: i + 2 }),
+            ListProductsResponse,
+          ).then(unwrapOrThrow),
+        ),
+      );
+      return [...first.items, ...rest.flatMap((page) => page.items)];
+    },
+    enabled,
+  });
+}
+
 function createProduct(request: CreateProductRequest) {
   return apiRequest("/products", Product, { method: "POST", body: request });
 }

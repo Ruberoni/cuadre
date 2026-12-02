@@ -6,6 +6,7 @@ import { createExchangeRatesModule } from "../modules/exchange-rates/index.ts";
 import { createInventoryModule } from "../modules/inventory/index.ts";
 import { createPartnersModule } from "../modules/partners/index.ts";
 import { createPurchasingModule } from "../modules/purchasing/index.ts";
+import { createSalesModule } from "../modules/sales/index.ts";
 import { createDb } from "./client.ts";
 
 /**
@@ -22,6 +23,7 @@ export async function runSeed(
   partners: number;
   purchaseOrders: number;
   goodsReceipts: number;
+  salesOrders: number;
 }> {
   // The seeded users have a published test password: never on a production database.
   if (config.NODE_ENV === "production") throw new Error("Refusing to seed in production.");
@@ -38,6 +40,11 @@ export async function runSeed(
       exchangeRates: exchangeRatesModule,
       inventory: createInventoryModule({ db }),
     });
+    const sales = createSalesModule({
+      db,
+      partners: partnersModule,
+      catalog,
+    });
 
     const products = usersOnly ? 0 : await catalog.seed();
     const exchangeRates = usersOnly ? 0 : await exchangeRatesModule.seed();
@@ -45,7 +52,16 @@ export async function runSeed(
     const { purchaseOrders, goodsReceipts } = usersOnly
       ? { purchaseOrders: 0, goodsReceipts: 0 }
       : await purchasing.seed();
-    return { users, products, exchangeRates, partners, purchaseOrders, goodsReceipts };
+    const salesOrders = usersOnly ? 0 : await sales.seed();
+    return {
+      users,
+      products,
+      exchangeRates,
+      partners,
+      purchaseOrders,
+      goodsReceipts,
+      salesOrders,
+    };
   } finally {
     await close();
   }
@@ -54,11 +70,9 @@ export async function runSeed(
 // Run as a script: `pnpm db:seed` (everything) or `pnpm db:seed:users` (`--users-only`).
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const usersOnly = process.argv.includes("--users-only");
-  const { users, products, exchangeRates, partners, purchaseOrders, goodsReceipts } = await runSeed(
-    loadConfig(),
-    { usersOnly },
-  );
+  const { users, products, exchangeRates, partners, purchaseOrders, goodsReceipts, salesOrders } =
+    await runSeed(loadConfig(), { usersOnly });
   console.log(
-    `Seeded ${users} new users${usersOnly ? "" : `, ${products} new products, ${exchangeRates} new exchange rates, ${partners} new partners, ${purchaseOrders} new purchase orders, and ${goodsReceipts} new goods receipts`}.`,
+    `Seeded ${users} new users${usersOnly ? "" : `, ${products} new products, ${exchangeRates} new exchange rates, ${partners} new partners, ${purchaseOrders} new purchase orders, ${goodsReceipts} new goods receipts, and ${salesOrders} new sales orders`}.`,
   );
 }

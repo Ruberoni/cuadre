@@ -57,6 +57,7 @@ export type InventoryRepository = {
   saveBalance(balance: StockBalance, tx: DbTransaction): Promise<void>;
   insertMovements(rows: readonly StockMovementRow[], tx: DbTransaction): Promise<void>;
   findBalance(productId: string, executor: DbExecutor | undefined): Promise<StockBalance>;
+  listAllBalances(executor?: DbExecutor): Promise<readonly StockBalance[]>;
   findBalancesByProductIds(
     productIds: readonly string[],
     executor?: DbExecutor,

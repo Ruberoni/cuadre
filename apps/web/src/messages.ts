@@ -12,6 +12,7 @@ import type {
   ProductIssueCode,
   PurchaseOrderIssueCode,
   Role,
+  SalesOrderIssueCode,
   StockMovementReferenceType,
   TaxRate,
   UnitOfMeasure,
@@ -186,6 +187,7 @@ export const shellMessages = {
   goodsReceipts: "Recepciones de mercancía",
   kardex: "Kardex",
   customers: "Clientes",
+  salesOrders: "Pedidos",
   headerRatePrefix: (date: string) => `Tasa BCV ${date}`,
   noRateBadge: "Sin tasa BCV",
   registerRateLink: "Registrar tasa",
@@ -449,6 +451,15 @@ export const signInErrorMessages: Record<Exclude<SignInError, "INVALID_EMAIL">, 
   TOO_MANY_ATTEMPTS: "Demasiados intentos seguidos. Esperar unos segundos e intentar de nuevo.",
   NETWORK_ERROR: "No se pudo iniciar sesión. Revisar la conexión e intentar de nuevo.",
 };
+
+export const documentTotalsMessages = {
+  subtotal: "Subtotal",
+  ivaGeneral: `IVA 16${NBSP}%`,
+  ivaReduced: `IVA 8${NBSP}%`,
+  total: "Total",
+  frozenRate: "Tasa BCV (congelada)",
+  vesEquivalent: "Equivalente en Bs.",
+} as const;
 
 export const documentStatusLabels: Record<DocumentStatus, string> = {
   DRAFT: "Borrador",
@@ -750,6 +761,106 @@ export const goodsReceiptsMessages = {
     deleteFailed: "No se pudo eliminar el borrador. Revisar la conexión e intentar de nuevo.",
     issueFailed:
       "No se pudo emitir la recepción de mercancía. Revisar la conexión e intentar de nuevo.",
+  },
+} as const;
+
+export const salesOrderFieldMessages: Record<
+  "customerId" | "documentDate" | "lines" | "productId" | "quantity" | "unitPrice",
+  Partial<Record<SalesOrderIssueCode, string>>
+> = {
+  customerId: {
+    REQUIRED: "Falta el cliente.",
+    NOT_FOUND: "El cliente seleccionado no existe.",
+    INVALID: "Falta el cliente.",
+  },
+  documentDate: purchaseOrderFieldMessages.documentDate,
+  lines: {
+    OUT_OF_RANGE: "El total del pedido supera el monto máximo permitido.",
+    AMOUNT_OUT_OF_RANGE: "El total del pedido supera el monto máximo permitido.",
+  },
+  productId: purchaseOrderFieldMessages.productId,
+  quantity: purchaseOrderFieldMessages.quantity,
+  unitPrice: {
+    REQUIRED: "Falta el precio unitario.",
+    INVALID: PRICE_NOT_A_NUMBER,
+    INVALID_FORMAT: PRICE_NOT_A_NUMBER,
+    OUT_OF_RANGE: PRICE_NOT_A_NUMBER,
+    NOT_POSITIVE: `El precio unitario debe ser mayor que ${formatMoney(0, "USD")}.`,
+    CURRENCY_MISMATCH: "El precio unitario debe estar en USD.",
+  },
+};
+
+export function salesOrderFieldMessage(field: string, code: string): string | undefined {
+  const leaf = field.includes(".") ? (field.split(".").at(-1) ?? field) : field;
+  const messages: Partial<Record<string, Partial<Record<string, string>>>> =
+    salesOrderFieldMessages;
+  return messages[leaf]?.[code];
+}
+
+export const salesOrdersMessages = {
+  pageTitle: "Pedidos",
+  newPageTitle: "Nuevo pedido",
+  detailPageTitle: "Pedido",
+  newOrder: "Nuevo pedido",
+  tableCaption: "Pedidos, ordenados por fecha más reciente",
+  columns: {
+    documentDate: "Fecha",
+    customer: "Cliente",
+    status: "Estado",
+    total: "Total",
+  },
+  pager: (from: number, to: number, total: number) => `${from}–${to} de ${total} pedidos`,
+  previousPage: "Página anterior",
+  nextPage: "Página siguiente",
+  saved: "Borrador guardado.",
+  deleted: "Borrador eliminado.",
+  empty: {
+    title: "Aún no hay pedidos",
+    description: "Los pedidos en borrador se pueden editar o eliminar antes de emitirlos.",
+    readOnlyDescription: "Ventas o un administrador debe crearlos.",
+  },
+  loadError: "No se pudo cargar la lista de pedidos. Revisar la conexión e intentar de nuevo.",
+  detailLoadError: "No se pudo cargar el pedido. Revisar la conexión e intentar de nuevo.",
+  retry: "Reintentar",
+  form: {
+    customer: "Cliente",
+    customerPlaceholder: "Seleccionar cliente…",
+    documentDate: "Fecha",
+    documentDatePlaceholder: "dd/mm/aaaa",
+    documentDateHelp: "Formato dd/mm/aaaa. Hoy o una fecha pasada.",
+    linesHeading: "Líneas",
+    noLines: "Sin líneas. Puedes guardar el borrador así o agregar productos.",
+    product: "Producto",
+    productPlaceholder: "Seleccionar producto…",
+    searchProductPlaceholder: "Buscar por código o nombre…",
+    noProductsFound: "No se encontraron productos.",
+    stockLabel: (onHand: string) => `Existencia ${onHand}`,
+    stockWarning: (onHand: string) => `Supera la existencia disponible (${onHand}).`,
+    quantity: "Cantidad",
+    unitPrice: "Precio unitario",
+    iva: "IVA",
+    lineSubtotal: "Subtotal",
+    addLine: "Agregar línea",
+    removeLine: "Quitar línea",
+    submit: "Guardar borrador",
+    submitting: "Guardando…",
+    delete: "Eliminar borrador",
+    deleting: "Eliminando…",
+    cancel: "Cancelar",
+    back: "Volver",
+    deleteDialog: {
+      title: "¿Eliminar este borrador?",
+      description: "Esta acción elimina el borrador del pedido y no se puede deshacer.",
+      confirm: "Eliminar",
+      cancel: "Cancelar",
+    },
+  },
+  errors: {
+    FORBIDDEN_READ: "Solo un administrador, ventas o almacén puede ver pedidos.",
+    FORBIDDEN_WRITE: "Solo un administrador o ventas puede gestionar pedidos.",
+    DOCUMENT_NOT_DRAFT: "Este pedido ya fue emitido y no se puede editar ni eliminar.",
+    saveFailed: "No se pudo guardar el borrador. Revisar la conexión e intentar de nuevo.",
+    deleteFailed: "No se pudo eliminar el borrador. Revisar la conexión e intentar de nuevo.",
   },
 } as const;
 

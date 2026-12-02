@@ -8,10 +8,9 @@ Stock of each product: on-hand quantity and total stock value in USD, plus the s
 domain/           pure rules, no I/O: StockBalance, computeInboundCostUsd, computeUnitCostUsd, applyInboundMovement, buildStockLedger, deriveAverageCostUsd (exact fraction), deriveRoundedAverageCostUsd
 application/      recordInboundMovementsUseCase, getKardexUseCase + the repository and lookup ports
 infrastructure/   inventory.table.ts (Drizzle, schema `inventory`), Drizzle repository
-http/             Hono/OpenAPI routes (`GET /kardex/:productId`) + exhaustive error-to-status map
-index.ts          the ONLY public API: createInventoryModule({ db }) -> { recordInboundMovements, getStockBalance, getOnHandByProductIds, createRoutes }
+http/             Hono/OpenAPI routes (`GET /inventory/on-hand`, `GET /kardex/:productId`) + exhaustive error-to-status map
+index.ts          the ONLY public API: createInventoryModule({ db }) -> { onHandRoutes, recordInboundMovements, getStockBalance, getOnHandByProductIds, createRoutes }
 ```
-
 ## Local rules
 
 - **ADR-007:** each product keeps its **total stock value** (USD cents) and **quantity**; the average is derived (`value ÷ quantity`) and never stored rounded. The cost excludes IVA. A VES cost converts the **line subtotal** (`quantity × unit cost`) at the source document's frozen rate, never another rate. `buildStockLedger` replays movements chronologically from zero to compute running `onHandAfter` and `averageCostAfter` without drift.

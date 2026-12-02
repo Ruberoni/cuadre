@@ -29,4 +29,6 @@ export type PartnerRepository = {
   listByRole(role: PartnerRole, params: PartnerListParams): Promise<PartnerListPage>;
   findSupplierById(id: string, tx?: DbExecutor): Promise<Partner | null>;
   findSuppliersByIds(ids: readonly string[], tx?: DbExecutor): Promise<Map<string, Partner>>;
+  findCustomerById(id: string, tx?: DbExecutor): Promise<Partner | null>;
+  findCustomersByIds(ids: readonly string[], tx?: DbExecutor): Promise<Map<string, Partner>>;
 };

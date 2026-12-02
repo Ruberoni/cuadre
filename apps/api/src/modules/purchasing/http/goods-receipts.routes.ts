@@ -19,6 +19,7 @@ import {
   openApiOptions,
   unauthorizedResponse,
 } from "../../../http/api-error.ts";
+import { toDocumentTotalsDto } from "../../../http/document-totals-dto.ts";
 import type { InventoryModule } from "../../inventory/index.ts";
 import { createGoodsReceiptUseCase } from "../application/create-goods-receipt.ts";
 import { deleteGoodsReceiptUseCase } from "../application/delete-goods-receipt.ts";
@@ -32,7 +33,6 @@ import { issueGoodsReceiptUseCase } from "../application/issue-goods-receipt.ts"
 import type { IssuePurchaseOrderExchangeRates } from "../application/issue-purchase-order.ts";
 import { listGoodsReceiptsUseCase } from "../application/list-goods-receipts.ts";
 import { updateGoodsReceiptUseCase } from "../application/update-goods-receipt.ts";
-import { toDocumentTotalsDto } from "./document-totals-dto.ts";
 import {
   CREATE_GOODS_RECEIPT_ERROR_STATUS,
   DELETE_GOODS_RECEIPT_ERROR_STATUS,

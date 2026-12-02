@@ -50,6 +50,13 @@
       "when": 1795696975231,
       "tag": "0006_rich_vector",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796216573693,
+      "tag": "0007_whole_matthew_murdock",
+      "breakpoints": true
     }
   ]
 }
