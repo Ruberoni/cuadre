@@ -11,7 +11,6 @@ import { createDrizzleInventoryRepository } from "./infrastructure/drizzle-inven
 export type {
   InboundMovementInput,
   KardexLookups,
-  KardexProductRef,
   RecordInboundMovementsError,
 } from "./application/inventory-repository.ts";
 
