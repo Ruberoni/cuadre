@@ -11,31 +11,17 @@ import {
   type UnitOfMeasure,
   type UpdateGoodsReceiptRequest,
 } from "@cuadre/contracts";
-import {
-  type Currency,
-  computeDocumentTotals,
-  type money,
-  parseQuantity,
-} from "@cuadre/shared-kernel";
+import { type Currency, parseQuantity } from "@cuadre/shared-kernel";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Trash2Icon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ApiResult } from "@/api/client";
 import { usePurchaseOrder, usePurchaseOrders } from "@/api/purchase-orders";
 import { useSignedInUser, useStatusAnnouncer } from "@/components/app-layout";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { MoneyInput, toMoney } from "@/components/money-input";
 import { TotalsCard } from "@/components/totals-card";
 import { Alert } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,16 +41,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { defaultGoodsReceiptsSearch } from "@/features/purchasing/goods-receipts-search";
+import { type FieldErrors, mapValidationIssues, validateDocumentDate } from "@/lib/document-form";
 import {
   formatAmount,
   formatDate,
   formatMoney,
   formatQuantity,
-  parseDate,
   parseQuantityInput,
   todayCaracas,
 } from "@/lib/format";
+import { computeLiveDocumentTotals } from "@/lib/live-document-totals";
+import { defaultPagedSearch } from "@/lib/search";
 import {
   documentStatusLabels,
   errorMessages,
@@ -87,8 +74,6 @@ type DraftLineState = {
   quantity: string;
   unitCost: string;
 };
-
-type FieldErrors = Record<string, string>;
 
 function linesFromOrder(order: PurchaseOrder): DraftLineState[] {
   return order.lines.map((line) => ({
@@ -209,53 +194,20 @@ export function GoodsReceiptEditor({
     });
   }, [initialReceipt, documentDate, supplierInvoiceNumber, controlNumber, lines]);
 
-  const liveTotals = useMemo(() => {
-    const validLines: {
-      quantity: NonNullable<
-        ReturnType<typeof parseQuantity> extends infer R
-          ? R extends { ok: true; value: infer V }
-            ? V
-            : never
-          : never
-      >;
-      unitPrice: NonNullable<
-        ReturnType<typeof money> extends infer R
-          ? R extends { ok: true; value: infer V }
-            ? V
-            : never
-          : never
-      >;
-      taxRate: TaxRate;
-    }[] = [];
-    const lineTotalsById = new Map<string, number>();
-
-    for (const line of lines) {
-      const qtyCanonical = parseQuantityInput(line.quantity, {
-        allowDecimals: UNIT_ALLOWS_DECIMALS[line.unitOfMeasure],
-      });
-      const cost = toMoney(line.unitCost, currency);
-      if (!qtyCanonical.ok || !cost.ok || cost.value.minorUnits <= 0) continue;
-      const qty = parseQuantity(qtyCanonical.value, {
-        allowDecimals: UNIT_ALLOWS_DECIMALS[line.unitOfMeasure],
-      });
-      if (!qty.ok) continue;
-
-      const single = computeDocumentTotals(
-        [{ quantity: qty.value, unitPrice: cost.value, taxRate: line.taxRate }],
+  const liveTotals = useMemo(
+    () =>
+      computeLiveDocumentTotals(
+        lines.map((line) => ({
+          key: line.purchaseOrderLineId,
+          quantity: line.quantity,
+          unitAmount: line.unitCost,
+          allowDecimals: UNIT_ALLOWS_DECIMALS[line.unitOfMeasure],
+          taxRate: line.taxRate,
+        })),
         currency,
-      );
-      if (single.ok && single.value.lineTotals[0] !== undefined) {
-        lineTotalsById.set(line.purchaseOrderLineId, single.value.lineTotals[0].minorUnits);
-      }
-      validLines.push({ quantity: qty.value, unitPrice: cost.value, taxRate: line.taxRate });
-    }
-
-    const totals = computeDocumentTotals(validLines, currency);
-    return {
-      lineTotalsById,
-      totals: totals.ok ? totals.value : undefined,
-    };
-  }, [lines, currency]);
+      ),
+    [lines, currency],
+  );
 
   if (!canWrite && initialReceipt === undefined) {
     return (
@@ -290,20 +242,10 @@ export function GoodsReceiptEditor({
   }
 
   function applyValidationIssues(issues: readonly FieldIssue[]): boolean {
-    const serverErrors: FieldErrors = {};
-    let linesError: string | undefined;
-    for (const issue of issues) {
-      const msg = goodsReceiptFieldMessage(issue.field, issue.code);
-      if (msg === undefined) continue;
-      if (issue.field === "lines") {
-        linesError = msg;
-      } else {
-        serverErrors[issue.field] = msg;
-      }
-    }
-    if (Object.keys(serverErrors).length === 0 && linesError === undefined) return false;
-    setFieldErrors(serverErrors);
-    if (linesError !== undefined) setFormError(linesError);
+    const mapped = mapValidationIssues(issues, goodsReceiptFieldMessage);
+    if (!mapped.hasErrors) return false;
+    setFieldErrors(mapped.fieldErrors);
+    if (mapped.formError !== undefined) setFormError(mapped.formError);
     return true;
   }
 
@@ -331,17 +273,11 @@ export function GoodsReceiptEditor({
     }
 
     let isoDate = "";
-    if (documentDate.trim() === "") {
-      errors.documentDate = goodsReceiptFieldMessages.documentDate.REQUIRED ?? "";
+    const parsedDate = validateDocumentDate(documentDate);
+    if (!parsedDate.ok) {
+      errors.documentDate = goodsReceiptFieldMessages.documentDate[parsedDate.error] ?? "";
     } else {
-      const parsedDate = parseDate(documentDate);
-      if (!parsedDate.ok) {
-        errors.documentDate = goodsReceiptFieldMessages.documentDate.INVALID_DATE ?? "";
-      } else if (parsedDate.value > todayCaracas()) {
-        errors.documentDate = goodsReceiptFieldMessages.documentDate.DOCUMENT_DATE_IN_FUTURE ?? "";
-      } else {
-        isoDate = parsedDate.value;
-      }
+      isoDate = parsedDate.value;
     }
 
     const requestLines: UpdateGoodsReceiptRequest["lines"] = [];
@@ -449,7 +385,7 @@ export function GoodsReceiptEditor({
     setDeleteDialogOpen(false);
     if (result.ok) {
       announce(goodsReceiptsMessages.deleted);
-      await navigate({ to: "/recepciones-de-mercancia", search: defaultGoodsReceiptsSearch });
+      await navigate({ to: "/recepciones-de-mercancia", search: defaultPagedSearch });
       return;
     }
     if (result.error.code === "UNAUTHORIZED") return;
@@ -660,7 +596,7 @@ export function GoodsReceiptEditor({
               </TableHeader>
               <TableBody>
                 {lines.map((line, index) => {
-                  const lineSubtotal = liveTotals.lineTotalsById.get(line.purchaseOrderLineId);
+                  const lineSubtotal = liveTotals.lineTotalsByKey.get(line.purchaseOrderLineId);
                   const qtyErr = fieldErrors[`lines.${index}.quantity`];
                   const costErr = fieldErrors[`lines.${index}.unitCost`];
 
@@ -768,7 +704,7 @@ export function GoodsReceiptEditor({
               </Button>
             )}
             <Button asChild variant="outline">
-              <Link to="/recepciones-de-mercancia" search={defaultGoodsReceiptsSearch}>
+              <Link to="/recepciones-de-mercancia" search={defaultPagedSearch}>
                 {m.cancel}
               </Link>
             </Button>
@@ -793,35 +729,25 @@ export function GoodsReceiptEditor({
         ) : null}
       </div>
 
-      <AlertDialog open={issueDialogOpen} onOpenChange={setIssueDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{m.issueDialog.title}</AlertDialogTitle>
-            <AlertDialogDescription>{m.issueDialog.description}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{m.issueDialog.cancel}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void handleConfirmIssue()}>
-              {m.issueDialog.confirm}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={issueDialogOpen}
+        onOpenChange={setIssueDialogOpen}
+        title={m.issueDialog.title}
+        description={m.issueDialog.description}
+        cancelLabel={m.issueDialog.cancel}
+        confirmLabel={m.issueDialog.confirm}
+        onConfirm={() => void handleConfirmIssue()}
+      />
 
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{m.deleteDialog.title}</AlertDialogTitle>
-            <AlertDialogDescription>{m.deleteDialog.description}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{m.deleteDialog.cancel}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void handleConfirmDelete()}>
-              {m.deleteDialog.confirm}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title={m.deleteDialog.title}
+        description={m.deleteDialog.description}
+        cancelLabel={m.deleteDialog.cancel}
+        confirmLabel={m.deleteDialog.confirm}
+        onConfirm={() => void handleConfirmDelete()}
+      />
     </form>
   );
 }
@@ -933,7 +859,7 @@ function ReadOnlyGoodsReceipt({ receipt }: { receipt: GoodsReceipt }) {
 
       <div>
         <Button asChild variant="outline">
-          <Link to="/recepciones-de-mercancia" search={defaultGoodsReceiptsSearch}>
+          <Link to="/recepciones-de-mercancia" search={defaultPagedSearch}>
             {m.back}
           </Link>
         </Button>

@@ -31,10 +31,8 @@ import { defaultExchangeRatesSearch } from "@/features/exchange-rates/search";
 import { defaultKardexSearch } from "@/features/kardex/search";
 import { defaultPartnersSearch } from "@/features/partners/search";
 import { defaultProductsSearch } from "@/features/products/search";
-import { defaultGoodsReceiptsSearch } from "@/features/purchasing/goods-receipts-search";
-import { defaultPurchaseOrdersSearch } from "@/features/purchasing/search";
-import { defaultSalesOrdersSearch } from "@/features/sales/search";
 import { formatBcvRate, formatDate } from "@/lib/format";
+import { defaultPagedSearch } from "@/lib/search";
 import { cn } from "@/lib/utils";
 import { roleLabels, shellMessages } from "@/messages";
 
@@ -141,13 +139,11 @@ function defaultSearchFor(to: NavRoute) {
     case "/clientes":
       return defaultPartnersSearch;
     case "/ordenes-de-compra":
-      return defaultPurchaseOrdersSearch;
     case "/recepciones-de-mercancia":
-      return defaultGoodsReceiptsSearch;
+    case "/pedidos":
+      return defaultPagedSearch;
     case "/kardex":
       return defaultKardexSearch;
-    case "/pedidos":
-      return defaultSalesOrdersSearch;
   }
 }
 
