@@ -13,7 +13,7 @@ import type {
 } from "../domain/purchase-order.ts";
 import type { PurchaseOrderRepository, PurchasingLookups } from "./purchase-order-repository.ts";
 
-export type GoodsReceiptListParams = { readonly page: number; readonly pageSize: number };
+type GoodsReceiptListParams = { readonly page: number; readonly pageSize: number };
 
 export type EnrichedGoodsReceipt = {
   readonly receipt: StoredGoodsReceipt;
@@ -61,6 +61,7 @@ export type GoodsReceiptRepository = {
   markIssued(id: string, frozenRate: Rate, tx: DbTransaction): Promise<StoredGoodsReceipt>;
   findById(id: string): Promise<StoredGoodsReceipt | null>;
   findByPurchaseOrderId(purchaseOrderId: string): Promise<StoredGoodsReceipt | null>;
+  findInvoiceNumbersByIds(ids: readonly string[]): Promise<Map<string, string>>;
   list(params: GoodsReceiptListParams): Promise<{ items: StoredGoodsReceipt[]; total: number }>;
 };
 

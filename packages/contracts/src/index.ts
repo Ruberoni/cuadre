@@ -43,6 +43,19 @@ export {
   RecordExchangeRateRequest,
 } from "./exchange-rates/exchange-rates.ts";
 export {
+  GetKardexQuery,
+  KARDEX_PAGE_SIZE,
+  KARDEX_ROLES,
+  KardexEntry,
+  KardexProduct,
+  KardexProductParam,
+  KardexResponse,
+  STOCK_MOVEMENT_DIRECTIONS,
+  STOCK_MOVEMENT_REFERENCE_TYPES,
+  type StockMovementDirection,
+  type StockMovementReferenceType,
+} from "./inventory/kardex.ts";
+export {
   ListOnHandBalancesResponse,
   ON_HAND_ROLES,
   OnHandBalance,
