@@ -48,5 +48,3 @@ export function createSalesModule({
       ),
   };
 }
-
-export type SalesModule = ReturnType<typeof createSalesModule>;

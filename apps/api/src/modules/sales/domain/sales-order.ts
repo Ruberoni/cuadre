@@ -40,7 +40,7 @@ export type SalesOrderCustomerRef = {
   readonly name: string;
 };
 
-export type DraftSalesOrderLineInput = {
+type DraftSalesOrderLineInput = {
   readonly productId: string;
   readonly quantity: string;
   readonly unitPrice: { readonly minorUnits: number; readonly currency: string };
@@ -52,7 +52,7 @@ export type DraftSalesOrderInput = {
   readonly lines: readonly DraftSalesOrderLineInput[];
 };
 
-export type ValidatedSalesOrderLine = {
+type ValidatedSalesOrderLine = {
   readonly position: number;
   readonly productId: string;
   readonly quantity: Quantity;

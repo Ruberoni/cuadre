@@ -324,4 +324,3 @@ function HeaderExchangeRate({ role }: { role: Role }) {
     </div>
   );
 }
-    }

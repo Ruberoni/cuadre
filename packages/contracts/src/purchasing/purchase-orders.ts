@@ -1,12 +1,12 @@
 import { z } from "zod";
 import type { Role } from "../auth/session.ts";
 import { TAX_RATES, UNITS_OF_MEASURE } from "../catalog/products.ts";
-import { DOCUMENT_STATUSES, type DocumentStatus, DocumentTotals } from "../documents.ts";
+import { DOCUMENT_STATUSES, DocumentTotals } from "../documents.ts";
 import { CurrencySchema, MoneyDto } from "../money.ts";
 
 export const PURCHASE_ORDERS_PAGE_SIZE = 25;
 
-export { DOCUMENT_STATUSES, type DocumentStatus };
+export { DOCUMENT_STATUSES };
 
 /**
  * Who may call the purchase-order routes (PLAN → Roles):

@@ -8,7 +8,7 @@ import {
   type ValidatedDraftSalesOrder,
 } from "../domain/sales-order.ts";
 
-export type SalesOrderListParams = {
+type SalesOrderListParams = {
   readonly page: number;
   readonly pageSize: number;
 };
