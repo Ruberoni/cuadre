@@ -947,6 +947,9 @@ export const invoicesMessages = {
   vesDraftNote:
     "Los precios y totales en bolívares se calcularán con la tasa BCV vigente al emitir la factura.",
   outstandingBalance: "Saldo pendiente",
+  print: "Imprimir",
+  businessRif: (rif: string) => `RIF: ${rif}`,
+  nonFiscalNotice: "Documento no fiscal — sin valor tributario.",
   form: {
     salesOrder: "Pedido",
     salesOrderPlaceholder: "Seleccionar pedido emitido…",
