@@ -556,7 +556,7 @@ function ReadOnlyInvoice({ invoice }: { invoice: Invoice }) {
           </div>
           <div className="flex flex-col items-end gap-0.5 text-right">
             <p className="text-section-title font-semibold tabular-nums">
-              {invoicesMessages.detailPageTitle} {invoice.invoiceNumber}
+              {invoicesMessages.printNumber(invoice.invoiceNumber ?? "")}
             </p>
             <p className="text-body tabular-nums">
               {m.documentDate}: {formatDate(invoice.documentDate)}
