@@ -66,7 +66,10 @@ function toInvoiceDto(enriched: EnrichedInvoice): Invoice {
         productSku: product.sku,
         productName: product.name,
         unitOfMeasure: product.unitOfMeasure,
-        taxRate: product.taxRate,
+        taxRate:
+          "taxRate" in line
+            ? (line as { readonly taxRate: typeof product.taxRate }).taxRate
+            : product.taxRate,
         quantity: quantityToString(line.quantity),
         unitPrice: { minorUnits: line.unitPrice.minorUnits, currency: line.unitPrice.currency },
         lineTotal: { minorUnits: lineTotal.minorUnits, currency: lineTotal.currency },
