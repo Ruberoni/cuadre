@@ -78,14 +78,18 @@ export function SalesOrderEditor({
   initialOrder,
   isSaving,
   isDeleting,
+  isIssuing,
   onSave,
   onDelete,
+  onIssue,
 }: {
   initialOrder?: SalesOrder;
   isSaving: boolean;
   isDeleting?: boolean;
+  isIssuing?: boolean;
   onSave: (body: SaveSalesOrderRequest) => Promise<ApiResult<SalesOrder>>;
   onDelete?: () => Promise<ApiResult<undefined>>;
+  onIssue?: () => Promise<ApiResult<SalesOrder>>;
 }) {
   const role = useSignedInUser().role;
   const canWrite = SALES_ORDER_ROLES.write.includes(role);
@@ -124,7 +128,24 @@ export function SalesOrderEditor({
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | undefined>(undefined);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [issueDialogOpen, setIssueDialogOpen] = useState(false);
   const alertRef = useRef<HTMLDivElement>(null);
+
+  const isDirty = useMemo(() => {
+    if (initialOrder === undefined) return false;
+    if (customerId !== initialOrder.customer.id) return true;
+    if (documentDate !== formatDate(initialOrder.documentDate)) return true;
+    if (lines.length !== initialOrder.lines.length) return true;
+    return lines.some((line, index) => {
+      const orig = initialOrder.lines[index];
+      if (orig === undefined) return true;
+      return (
+        line.productId !== orig.productId ||
+        line.quantity !== formatQuantity(orig.quantity) ||
+        line.unitPrice !== formatAmount(orig.unitPrice.minorUnits)
+      );
+    });
+  }, [initialOrder, customerId, documentDate, lines]);
 
   useEffect(() => {
     if (formError !== undefined) alertRef.current?.focus();
@@ -308,6 +329,48 @@ export function SalesOrderEditor({
       return;
     }
     setFormError(salesOrdersMessages.errors.deleteFailed);
+  }
+
+  async function handleConfirmIssue() {
+    if (onIssue === undefined) return;
+    setFormError(undefined);
+    setFieldErrors({});
+    const result = await onIssue();
+    setIssueDialogOpen(false);
+    if (result.ok) {
+      announce(salesOrdersMessages.issued);
+      return;
+    }
+    const failure = result.error;
+    if (failure.code === "UNAUTHORIZED") return;
+    if (
+      failure.code === "VALIDATION_ERROR" &&
+      failure.issues !== undefined &&
+      applyValidationIssues(failure.issues)
+    ) {
+      return;
+    }
+    if (failure.code === "FORBIDDEN") {
+      setFormError(salesOrdersMessages.errors.FORBIDDEN_WRITE);
+      return;
+    }
+    if (failure.code === "EMPTY_DOCUMENT") {
+      setFormError(salesOrdersMessages.errors.EMPTY_DOCUMENT);
+      return;
+    }
+    if (failure.code === "DOCUMENT_NOT_DRAFT") {
+      setFormError(salesOrdersMessages.errors.DOCUMENT_NOT_DRAFT);
+      return;
+    }
+    if (failure.code === "INTERNAL_ERROR" || failure.code === "NETWORK_ERROR") {
+      setFormError(salesOrdersMessages.errors.issueFailed);
+      return;
+    }
+    setFormError(
+      errorMessages[failure.code]({
+        ...(failure.date === undefined ? {} : { date: failure.date }),
+      }),
+    );
   }
 
   const m = salesOrdersMessages.form;
@@ -528,30 +591,64 @@ export function SalesOrderEditor({
         </Alert>
       )}
 
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex gap-2">
-          <Button type="submit" loading={isSaving} disabled={isDeleting}>
-            {isSaving ? m.submitting : m.submit}
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/pedidos" search={defaultPagedSearch}>
-              {m.cancel}
-            </Link>
-          </Button>
-        </div>
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex gap-2">
+            <Button
+              type="submit"
+              variant={onIssue !== undefined && !isDirty ? "outline" : "default"}
+              loading={isSaving}
+              disabled={isDeleting || isIssuing}
+            >
+              {isSaving ? m.submitting : m.submit}
+            </Button>
+            {onIssue === undefined ? null : (
+              <Button
+                type="button"
+                variant={!isDirty ? "default" : "outline"}
+                loading={isIssuing ?? false}
+                disabled={isDirty || isSaving || isDeleting}
+                aria-describedby={isDirty ? "so-issue-dirty-hint" : undefined}
+                onClick={() => setIssueDialogOpen(true)}
+              >
+                {isIssuing ? m.issuing : m.issue}
+              </Button>
+            )}
+            <Button asChild variant="outline">
+              <Link to="/pedidos" search={defaultPagedSearch}>
+                {m.cancel}
+              </Link>
+            </Button>
+          </div>
 
-        {onDelete === undefined ? null : (
-          <Button
-            type="button"
-            variant="destructive"
-            loading={isDeleting ?? false}
-            disabled={isSaving}
-            onClick={() => setDeleteDialogOpen(true)}
-          >
-            {isDeleting ? m.deleting : m.delete}
-          </Button>
-        )}
+          {onDelete === undefined ? null : (
+            <Button
+              type="button"
+              variant="destructive"
+              loading={isDeleting ?? false}
+              disabled={isSaving || isIssuing}
+              onClick={() => setDeleteDialogOpen(true)}
+            >
+              {isDeleting ? m.deleting : m.delete}
+            </Button>
+          )}
+        </div>
+        {onIssue !== undefined && isDirty ? (
+          <p id="so-issue-dirty-hint" className="text-caption text-muted-foreground">
+            {m.issueDirtyHint}
+          </p>
+        ) : null}
       </div>
+
+      <ConfirmDialog
+        open={issueDialogOpen}
+        onOpenChange={setIssueDialogOpen}
+        title={m.issueDialog.title}
+        description={m.issueDialog.description}
+        cancelLabel={m.issueDialog.cancel}
+        confirmLabel={m.issueDialog.confirm}
+        onConfirm={() => void handleConfirmIssue()}
+      />
 
       <ConfirmDialog
         open={deleteDialogOpen}
@@ -640,6 +737,8 @@ function ReadOnlySalesOrder({ order }: { order: SalesOrder }) {
         ivaGeneral={order.totals.ivaByRate.general.minorUnits}
         ivaReduced={order.totals.ivaByRate.reduced.minorUnits}
         total={order.totals.total.minorUnits}
+        frozenRate={order.status === "ISSUED" ? order.frozenRate : null}
+        vesTotalEquivalent={order.vesTotalEquivalent}
       />
 
       <div>

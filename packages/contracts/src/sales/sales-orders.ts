@@ -83,6 +83,7 @@ export const SalesOrder = z.object({
   frozenRate: z.string().nullable(),
   lines: z.array(SalesOrderLine),
   totals: SalesOrderTotals,
+  vesTotalEquivalent: MoneyDto.nullable(),
 });
 export type SalesOrder = z.infer<typeof SalesOrder>;
 
@@ -94,6 +95,7 @@ export const SalesOrderSummary = z.object({
   frozenRate: z.string().nullable(),
   lineCount: z.number().int().min(0),
   totals: SalesOrderTotals,
+  vesTotalEquivalent: MoneyDto.nullable(),
 });
 export type SalesOrderSummary = z.infer<typeof SalesOrderSummary>;
 

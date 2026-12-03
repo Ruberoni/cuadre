@@ -1,10 +1,20 @@
-import { parseCalendarDate } from "@cuadre/shared-kernel";
+import {
+  MAX_MINOR_UNITS,
+  money,
+  parseCalendarDate,
+  parseQuantity,
+  parseRate,
+} from "@cuadre/shared-kernel";
 import { describe, expect, it } from "vitest";
 import {
   calculateSalesOrderTotals,
+  calculateSalesOrderVesEquivalent,
   reconstituteSalesOrder,
   type SalesOrderProductRef,
+  type StoredSalesOrder,
   validateDraftSalesOrder,
+  validateIssueSalesOrder,
+  validateSalesOrderVesEquivalent,
 } from "./sales-order.ts";
 
 const CUSTOMER_ID = "01900000-0000-7000-8000-000000000001";
@@ -242,5 +252,101 @@ describe("reconstituteSalesOrder", () => {
         lines: [],
       }),
     ).toEqual({ ok: false, error: "INVALID_STORED_SALES_ORDER" });
+  });
+});
+
+function makeStoredOrder(overrides: Partial<StoredSalesOrder> = {}): StoredSalesOrder {
+  const dateRes = parseCalendarDate("2026-11-17");
+  const qtyRes = parseQuantity("20", { allowDecimals: false });
+  const priceRes = money(145, "USD");
+  if (!dateRes.ok || !qtyRes.ok || !priceRes.ok) throw new Error("invalid fixture");
+  return {
+    id: CUSTOMER_ID,
+    customerId: CUSTOMER_ID,
+    documentDate: dateRes.value,
+    status: "DRAFT",
+    frozenRate: null,
+    lines: [
+      {
+        id: HARINA_ID,
+        position: 0,
+        productId: HARINA_ID,
+        quantity: qtyRes.value,
+        unitPrice: priceRes.value,
+      },
+    ],
+    ...overrides,
+  };
+}
+
+describe("validateIssueSalesOrder", () => {
+  it("accepts a DRAFT order with lines and documentDate <= today", () => {
+    const order = makeStoredOrder();
+    const res = validateIssueSalesOrder(order, TODAY);
+    expect(res).toEqual({ ok: true, value: order });
+  });
+
+  it("rejects an ISSUED order with DOCUMENT_NOT_DRAFT (AC #3)", () => {
+    const rateRes = parseRate("36.5123");
+    if (!rateRes.ok) throw new Error("invalid rate");
+    const order = makeStoredOrder({ status: "ISSUED", frozenRate: rateRes.value });
+    expect(validateIssueSalesOrder(order, TODAY)).toEqual({
+      ok: false,
+      error: "DOCUMENT_NOT_DRAFT",
+    });
+  });
+
+  it("rejects a DRAFT order with 0 lines with EMPTY_DOCUMENT (AC #4)", () => {
+    const order = makeStoredOrder({ lines: [] });
+    expect(validateIssueSalesOrder(order, TODAY)).toEqual({
+      ok: false,
+      error: "EMPTY_DOCUMENT",
+    });
+  });
+
+  it("rejects a DRAFT order with future documentDate with DOCUMENT_DATE_IN_FUTURE", () => {
+    const futureRes = parseCalendarDate("2026-11-25");
+    if (!futureRes.ok) throw new Error("invalid date");
+    const order = makeStoredOrder({ documentDate: futureRes.value });
+    expect(validateIssueSalesOrder(order, TODAY)).toEqual({
+      ok: false,
+      error: "VALIDATION_ERROR",
+      issues: [{ field: "documentDate", code: "DOCUMENT_DATE_IN_FUTURE" }],
+    });
+  });
+});
+
+describe("validateSalesOrderVesEquivalent & calculateSalesOrderVesEquivalent", () => {
+  it("computes AC #1 VES equivalent: $ 56,84 at 36,51230000 = Bs. 2.075,36", () => {
+    const totalRes = money(5684, "USD");
+    const rateRes = parseRate("36.51230000");
+    if (!totalRes.ok || !rateRes.ok) throw new Error("invalid fixture");
+
+    const validated = validateSalesOrderVesEquivalent(totalRes.value, rateRes.value);
+    expect(validated).toEqual({
+      ok: true,
+      value: { minorUnits: 207536, currency: "VES" },
+    });
+
+    const draftOrder = makeStoredOrder({ frozenRate: null });
+    expect(calculateSalesOrderVesEquivalent(draftOrder, totalRes.value)).toBeNull();
+
+    const issuedOrder = makeStoredOrder({ status: "ISSUED", frozenRate: rateRes.value });
+    expect(calculateSalesOrderVesEquivalent(issuedOrder, totalRes.value)).toEqual({
+      minorUnits: 207536,
+      currency: "VES",
+    });
+  });
+
+  it("returns AMOUNT_OUT_OF_RANGE on lines when VES equivalent overflows", () => {
+    const totalRes = money(MAX_MINOR_UNITS, "USD");
+    const rateRes = parseRate("50.00000000");
+    if (!totalRes.ok || !rateRes.ok) throw new Error("invalid fixture");
+
+    expect(validateSalesOrderVesEquivalent(totalRes.value, rateRes.value)).toEqual({
+      ok: false,
+      error: "VALIDATION_ERROR",
+      issues: [{ field: "lines", code: "AMOUNT_OUT_OF_RANGE" }],
+    });
   });
 });

@@ -1,11 +1,14 @@
 import type { TaxRate } from "@cuadre/contracts";
-import { addDays, parseCalendarDate } from "@cuadre/shared-kernel";
+import { addDays, money, parseCalendarDate, parseRate } from "@cuadre/shared-kernel";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   calculateSalesOrderTotals,
   type SalesOrderProductRef,
+  type StoredSalesOrder,
   validateDraftSalesOrder,
+  validateIssueSalesOrder,
+  validateSalesOrderVesEquivalent,
 } from "./sales-order.ts";
 
 const CUSTOMER_ID = "01900000-0000-7000-8000-000000000001";
@@ -137,6 +140,67 @@ describe("sales-order domain properties (ADR-005, ADR-013)", () => {
           code: "NOT_POSITIVE",
         });
       }),
+    );
+  });
+
+  it("any empty draft fails validateIssueSalesOrder with EMPTY_DOCUMENT", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: -30, max: 0 }), (offset) => {
+        const order: StoredSalesOrder = {
+          id: CUSTOMER_ID,
+          customerId: CUSTOMER_ID,
+          documentDate: addDays(TODAY, offset),
+          status: "DRAFT",
+          frozenRate: null,
+          lines: [],
+        };
+        expect(validateIssueSalesOrder(order, TODAY)).toEqual({
+          ok: false,
+          error: "EMPTY_DOCUMENT",
+        });
+      }),
+    );
+  });
+
+  it("any ISSUED order fails validateIssueSalesOrder with DOCUMENT_NOT_DRAFT", () => {
+    const rateRes = parseRate("36.50000000");
+    if (!rateRes.ok) throw new Error("invalid rate");
+
+    fc.assert(
+      fc.property(fc.integer({ min: -30, max: 0 }), (offset) => {
+        const order: StoredSalesOrder = {
+          id: CUSTOMER_ID,
+          customerId: CUSTOMER_ID,
+          documentDate: addDays(TODAY, offset),
+          status: "ISSUED",
+          frozenRate: rateRes.value,
+          lines: [],
+        };
+        expect(validateIssueSalesOrder(order, TODAY)).toEqual({
+          ok: false,
+          error: "DOCUMENT_NOT_DRAFT",
+        });
+      }),
+    );
+  });
+
+  it("validateSalesOrderVesEquivalent returns non-negative VES Money for safe USD totals and positive rates", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 1_000_000 }),
+        fc.integer({ min: 1, max: 1_000_000 }),
+        (totalMinor, rateInt) => {
+          const totalRes = money(totalMinor, "USD");
+          const rateRes = parseRate((rateInt / 100).toFixed(8));
+          if (!totalRes.ok || !rateRes.ok) return;
+
+          const res = validateSalesOrderVesEquivalent(totalRes.value, rateRes.value);
+          expect(res.ok).toBe(true);
+          if (!res.ok || res.value === null) return;
+          expect(res.value.currency).toBe("VES");
+          expect(res.value.minorUnits).toBeGreaterThanOrEqual(0);
+        },
+      ),
     );
   });
 });
