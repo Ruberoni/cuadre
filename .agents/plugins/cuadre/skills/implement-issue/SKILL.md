@@ -15,12 +15,11 @@ Apply this workflow to the target GitHub issue number `<n>` provided by the main
 - **All questions happen in Phase 1.** After the plan is approved, ask nothing until the final report. Only these stop you: a real blocker only the maintainer can solve; the three-rounds escalation (`AGENTS.md`); a contradiction with an ADR. Say which in the session and in the PR.
 - Never weaken a gate (tool config, CI, `REVIEW.md`, `verify`, tests) to get green. If a gate must change, the PR justifies it (REVIEW item 10).
 - Do not edit ADRs or fiscal rules: propose the change in the PR (`AGENTS.md`).
-- **Network / GitHub CLI on Windows:** `gh` and `git push` may require `BypassSandbox: true` in `run_command` (try sandboxed first per terminal rules, then retry with `BypassSandbox: true` if blocked).
 
 ## Phase 0 — Guards
 
 1. **Worktree.** Verify you are running in a linked git worktree, not the main checkout:
-   - PowerShell: `(git rev-parse --path-format=absolute --git-dir) -ne (git rev-parse --path-format=absolute --git-common-dir)`
+   - Confirm `git rev-parse --path-format=absolute --git-dir` differs from `git rev-parse --path-format=absolute --git-common-dir`.
    - If running in the main checkout, stop and tell the maintainer to open or create a `git worktree` (parallel sessions share the main checkout).
 2. **Issue.** Run `gh issue view <n> --json number,title,body,labels,comments`. Stop unless it has the `agent-ready` label. If it touches `apps/web` and its **UI spec** is missing state, copy, or error details, do not stop here — gather those questions and ask the maintainer in Phase 1 before coding (ADR-012).
 3. **Branch.** Ensure the branch follows `<type>/<n>-<slug>` (Conventional Commits type the PR title will carry; lowercase kebab-case slug from the issue title):
@@ -54,7 +53,7 @@ Run, and fix until green (three rounds, then escalate by commenting on the issue
 - Always: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm test:integration` (`docker compose up -d --wait` first), then the `verify` skill (`pnpm verify`).
 - If the diff touches `apps/web`: also run `pnpm test:e2e`, read the `verify` skill, and complete its "Inspecting the running app beyond the smoke test" section via the `browser` subagent on every changed screen (1280 px layout, focus order, error states, console) before Phase 4. Record the inspected screens in the PR's **Evidence / notes** (or leave the live UI inspection checkbox unticked with the reason).
 
-Anything not run is declared in the PR with its reason, never silently skipped. Where the Playwright browser download is unreachable on Windows PowerShell, use `$env:PLAYWRIGHT_CHANNEL = "msedge"; pnpm verify` (or `pnpm test:e2e`).
+Anything not run is declared in the PR with its reason, never silently skipped.
 
 **Parallel sessions.** `verify` and `pnpm test:e2e` share ports 3100/4173 and the `cuadre_e2e` database; the integration tests share `cuadre_test`. If `verify` or `test:e2e` fails at the `ports` step, or a database is busy, assume another session is running: wait (about a minute between tries, up to 10 minutes) and retry. Two integration runs at once give no clear error, only odd failures: before "fixing" an inexplicable integration failure, check whether another session is running (`docker compose logs`, open connections to `cuadre_test`) and retry alone. Waiting does not count as a fix round. After 10 minutes, stop and say so.
 

@@ -1,21 +1,23 @@
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { resetDatabase } from "../../../../test/reset-database.ts";
-import { expectAllowedRoles, signInAll } from "../../../../test/roles.ts";
-import { createTestApp, signIn } from "../../../../test/sign-in.ts";
+import { expectAllowedRoles, type Sessions, signInAll } from "../../../../test/roles.ts";
+import { createTestApp } from "../../../../test/sign-in.ts";
 import { testDatabaseUrl } from "../../../../test/test-database.ts";
 import { createDb } from "../../../db/client.ts";
 
 const { db, close } = createDb(testDatabaseUrl());
 const TODAY = "2026-11-24";
+const testApp = createTestApp(db, { today: () => TODAY });
+let sessions: Sessions;
 
+beforeAll(async () => {
+  sessions = await signInAll(db, testApp);
+});
 beforeEach(() => resetDatabase(db));
 afterAll(close);
 
 describe("goods-receipts HTTP routes", () => {
   it("enforces the role matrix on every route (PLAN → Roles, REVIEW item 6)", async () => {
-    const testApp = createTestApp(db, { today: () => TODAY });
-    const sessions = await signInAll(db, testApp);
-
     const supplierRes = await testApp.app.request("/api/suppliers", {
       method: "POST",
       headers: { ...sessions.admin, "content-type": "application/json" },
@@ -149,9 +151,8 @@ describe("goods-receipts HTTP routes", () => {
   });
 
   it("rejects draft PO (PURCHASE_ORDER_NOT_ISSUED), quantity > ordered (QUANTITY_EXCEEDS_ORDERED), and missing invoice/control numbers (AC #7, #8, #9)", async () => {
-    const testApp = createTestApp(db, { today: () => TODAY });
-    const admin = await signIn(db, testApp, "admin");
-    const warehouse = await signIn(db, testApp, "warehouse");
+    const admin = sessions.admin;
+    const warehouse = sessions.warehouse;
 
     const supplier = (await (
       await testApp.app.request("/api/suppliers", {

@@ -1,7 +1,7 @@
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { resetDatabase } from "../../../../test/reset-database.ts";
 import { expectAllowedRoles, type Sessions, signInAll } from "../../../../test/roles.ts";
-import { createTestApp, signIn } from "../../../../test/sign-in.ts";
+import { createTestApp } from "../../../../test/sign-in.ts";
 import { testDatabaseUrl } from "../../../../test/test-database.ts";
 import { createDb } from "../../../db/client.ts";
 import { createExchangeRatesModule } from "../index.ts";
@@ -26,10 +26,13 @@ const patch = (date: string, body: unknown) =>
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
 
-beforeEach(async () => {
-  await resetDatabase(db);
-  session = await signIn(db, testApp);
+let sessions: Sessions;
+
+beforeAll(async () => {
+  sessions = await signInAll(db, testApp);
+  session = sessions.admin;
 });
+beforeEach(() => resetDatabase(db));
 afterAll(close);
 
 describe("POST /api/exchange-rates", () => {
@@ -180,11 +183,6 @@ describe("GET /api/exchange-rates and GET /api/exchange-rates/current", () => {
 });
 
 describe("roles (PLAN → Roles: admin writes, every role reads)", () => {
-  let sessions: Sessions;
-  beforeEach(async () => {
-    sessions = await signInAll(db, testApp);
-  });
-
   it("POST /api/exchange-rates allows only admin", () =>
     expectAllowedRoles(
       testApp,

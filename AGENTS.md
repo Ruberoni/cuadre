@@ -8,7 +8,7 @@ Cuadre is an ERP for a small Venezuelan distribution business (single company), 
 
 1. [`docs/PLAN.md`](docs/PLAN.md) — scope, MVP flow, build order.
 2. [`docs/GLOSSARY.md`](docs/GLOSSARY.md) — domain vocabulary. Use these names exactly; never invent synonyms.
-3. [`docs/adr/`](docs/adr/) — architecture decisions. If your change contradicts an ADR, stop and ask; do not reopen the debate in code.
+3. [`docs/adr/README.md`](docs/adr/README.md) — architecture decisions index. If your change contradicts an ADR, stop and ask; do not reopen the debate in code.
 4. The `AGENTS.md` inside the module you are touching _(one per module; `catalog` is the template)_.
 
 ## Repo map
@@ -42,7 +42,7 @@ docker compose up -d --wait               # Postgres on localhost:5433 (override
 pnpm db:migrate && pnpm db:seed           # migrate + seed dev DB (one user per role + demo data; safe to rerun)
 pnpm dev                                  # api (http://localhost:3000, GET /health, /openapi.json) + web (http://localhost:5173)
 pnpm test:unit                            # unit + property tests (no DB)
-pnpm test:integration                     # Postgres integration tests (uses cuadre_test)
+pnpm test:integration                     # Postgres integration tests (clones cuadre_test into cuadre_test_w1..w4 for parallel workers; single file: pnpm --filter @cuadre/api exec vitest run --config vitest.integration.config.ts <path>)
 pnpm test:e2e                             # Playwright acceptance (uses cuadre_e2e) + browser component tests (PLAYWRIGHT_CHANNEL=msedge uses installed browser)
 pnpm typecheck && pnpm lint               # TypeScript strict + Biome + dependency-cruiser (pnpm lint:boundaries)
 pnpm verify                               # Postgres -> fresh cuadre_e2e -> migrate -> seed -> boot api + web -> smoke E2E (ADR-014); one run at a time per machine

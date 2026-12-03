@@ -1,8 +1,8 @@
 import { money, parseQuantity, parseRate } from "@cuadre/shared-kernel";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { resetDatabase } from "../../../../test/reset-database.ts";
 import { expectAllowedRoles, type Sessions, signInAll } from "../../../../test/roles.ts";
-import { createTestApp, signIn } from "../../../../test/sign-in.ts";
+import { createTestApp } from "../../../../test/sign-in.ts";
 import { testDatabaseUrl } from "../../../../test/test-database.ts";
 import { createDb } from "../../../db/client.ts";
 import { createInventoryModule } from "../../inventory/index.ts";
@@ -34,9 +34,15 @@ const getPage = async (query = ""): Promise<Page> =>
   (await (await get(`/api/products${query}`)).json()) as Page;
 const skusOf = (page: Page) => page.items.map((item) => item.sku);
 
+let sessions: Sessions;
+
+beforeAll(async () => {
+  sessions = await signInAll(db, testApp);
+  session = sessions.admin;
+});
 beforeEach(async () => {
   await resetDatabase(db);
-  session = await signIn(db, testApp);
+  session = sessions.admin;
 });
 afterAll(close);
 
@@ -184,11 +190,6 @@ describe("GET /api/products", () => {
 });
 
 describe("roles (PLAN → Roles: admin writes, every role reads)", () => {
-  let sessions: Sessions;
-  beforeEach(async () => {
-    sessions = await signInAll(db, testApp);
-  });
-
   it("POST /api/products allows only admin", () =>
     expectAllowedRoles(
       testApp,

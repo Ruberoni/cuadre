@@ -9,17 +9,11 @@ Verification means running the change, not just compiling it. `pnpm verify` is t
 
 ## Run it
 
-```powershell
+```bash
 pnpm verify
 ```
 
-Needs Docker running (or Postgres already answering on `localhost:5433`). On a Windows machine without the Playwright browser download, use an installed browser in PowerShell:
-
-```powershell
-$env:PLAYWRIGHT_CHANNEL = "msedge"; pnpm verify
-```
-
-(or `"chrome"`). Run **one `verify` at a time per machine**: the `cuadre_e2e` database and ports 3100/4173 are shared (`E2E_API_PORT`, `E2E_WEB_PORT` override the ports).
+Needs Docker running (or Postgres already answering on `localhost:5433`). Set `PLAYWRIGHT_CHANNEL=msedge` (or `chrome`) to use an installed browser instead of downloading Chromium. Run **one `verify` at a time per machine**: the `cuadre_e2e` database and ports 3100/4173 are shared (`E2E_API_PORT`, `E2E_WEB_PORT` override the ports).
 
 ## What it does
 
@@ -44,9 +38,8 @@ On a smoke failure it prints the paths of the Playwright `trace.zip` and screens
 ## Inspecting the running app beyond the smoke test
 
 1. Start Postgres and prepare the dev database: `docker compose up -d --wait`, `pnpm db:migrate`, `pnpm db:seed`.
-2. Start the `api` (port 3000) and `web` (port 5173) dev servers as background daemons with `run_command` using **`IsDaemon: true` and `BypassSandbox: true`**:
+2. Start the `api` (port 3000) and `web` (port 5173) dev servers as background daemons (`IsDaemon: true`) so the `browser` subagent can reach them:
    - `pnpm --filter @cuadre/api dev`
    - `pnpm --filter @cuadre/web dev`
-   > On Windows, a server started inside the sandbox is only reachable from the same command that started it — neither the `browser` subagent nor the user's browser can reach it unless started with `BypassSandbox: true`.
 3. Delegate interactive UI inspection to Antigravity's built-in `browser` subagent via `invoke_subagent` (with `TypeName: "browser"` and `Model: "flash"`): navigate to `http://localhost:5173`, check 1280 px desktop layout (no unintended overflow or broken alignment), keyboard/focus order, WCAG 2.2 AA basics (visible focus ring, labelled inputs, ≥ 24×24 px pointer targets, contrast), error states (stop the `api` daemon to verify load errors), and browser console / network errors.
 4. Stop both daemon tasks with `manage_task` (`Action: "kill"`) when finished and before switching worktrees (they share ports 3000 and 5173).

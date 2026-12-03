@@ -1,8 +1,7 @@
 import { parseCalendarDate, rateToString } from "@cuadre/shared-kernel";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { resetDatabase } from "../../../../test/reset-database.ts";
-import { signInAll } from "../../../../test/roles.ts";
-import { createTestApp } from "../../../../test/sign-in.ts";
+import { createTestApp, signIn } from "../../../../test/sign-in.ts";
 import { testDatabaseUrl } from "../../../../test/test-database.ts";
 import { createDb } from "../../../db/client.ts";
 import { createCatalogModule } from "../../catalog/index.ts";
@@ -24,13 +23,16 @@ const TODAY_RES = parseCalendarDate(TODAY_STR);
 if (!TODAY_RES.ok) throw new Error("invalid test date");
 const TODAY = TODAY_RES.value;
 
+const testApp = createTestApp(db, { today: () => TODAY_STR });
+let sessions: { admin: Record<string, string> };
+
+beforeAll(async () => {
+  sessions = { admin: await signIn(db, testApp, "admin") };
+});
 beforeEach(() => resetDatabase(db));
 afterAll(close);
 
 async function setupFixtures() {
-  const testApp = createTestApp(db, { today: () => TODAY_STR });
-  const sessions = await signInAll(db, testApp);
-
   const customerRes = await testApp.app.request("/api/customers", {
     method: "POST",
     headers: { ...sessions.admin, "content-type": "application/json" },

@@ -24,7 +24,7 @@ const json = (headers: Record<string, string> = {}) => ({
   origin: TEST_ORIGIN,
 });
 
-beforeEach(() => resetDatabase(db));
+beforeEach(() => resetDatabase(db, { includeAuth: true }));
 afterAll(close);
 
 describe("the seed", () => {

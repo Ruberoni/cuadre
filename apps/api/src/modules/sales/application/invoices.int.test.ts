@@ -6,10 +6,9 @@ import {
   parseRate,
 } from "@cuadre/shared-kernel";
 import { sql } from "drizzle-orm";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { resetDatabase } from "../../../../test/reset-database.ts";
-import { signInAll } from "../../../../test/roles.ts";
-import { createTestApp } from "../../../../test/sign-in.ts";
+import { createTestApp, signIn } from "../../../../test/sign-in.ts";
 import { testDatabaseUrl } from "../../../../test/test-database.ts";
 import { createDb } from "../../../db/client.ts";
 import { createCatalogModule } from "../../catalog/index.ts";
@@ -35,12 +34,16 @@ const TODAY: CalendarDate = (() => {
   return parsed.value;
 })();
 
+const testApp = createTestApp(db, { today: () => TODAY_STR });
+let sessions: { admin: Record<string, string> };
+
+beforeAll(async () => {
+  sessions = { admin: await signIn(db, testApp, "admin") };
+});
 beforeEach(() => resetDatabase(db));
 afterAll(close);
 
 async function setupContext() {
-  const testApp = createTestApp(db, { today: () => TODAY_STR });
-  const sessions = await signInAll(db, testApp);
   const catalog = createCatalogModule({ db });
   const exchangeRates = createExchangeRatesModule({ db, today: () => TODAY_STR });
   const inventory = createInventoryModule({ db });
