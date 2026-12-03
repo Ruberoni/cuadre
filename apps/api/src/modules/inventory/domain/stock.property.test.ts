@@ -11,6 +11,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   applyInboundMovement,
+  applyOutboundMovement,
   buildStockLedger,
   computeInboundCostUsd,
   deriveAverageCostUsd,
@@ -130,6 +131,58 @@ describe("stock invariants (ADR-007)", () => {
           prevOnHand = expected.onHandScaled;
         }
         expect(ledger.value.finalBalance).toEqual(expected);
+      }),
+    );
+  });
+
+  it("outbound movements never drive on-hand negative and leave stock value at $0,00 when on-hand reaches 0", () => {
+    const opArb = fc.array(
+      fc.oneof(
+        fc.record({ kind: fc.constant("INBOUND" as const), quantity: quantityArb, cost: costArb }),
+        fc.record({ kind: fc.constant("OUTBOUND" as const), quantity: quantityArb }),
+        fc.record({ kind: fc.constant("EMPTY" as const) }),
+      ),
+      { minLength: 1, maxLength: 20 },
+    );
+
+    fc.assert(
+      fc.property(opArb, (ops) => {
+        let balance = zeroStockBalance(PRODUCT);
+        for (const op of ops) {
+          if (op.kind === "INBOUND") {
+            const next = applyInboundMovement(balance, {
+              quantity: op.quantity,
+              totalCostUsd: usd(op.cost),
+            });
+            if (next.ok) balance = next.value;
+          } else if (op.kind === "OUTBOUND") {
+            const next = applyOutboundMovement(balance, { quantity: op.quantity });
+            if (next.ok) {
+              balance = next.value.balance;
+            } else {
+              expect(next.error).toBe("INSUFFICIENT_STOCK");
+              expect(op.quantity.scaled).toBeGreaterThan(balance.onHandScaled);
+            }
+          } else if (balance.onHandScaled > 0n) {
+            const exact = parseQuantity(
+              `${balance.onHandScaled / 1000n}.${String(balance.onHandScaled % 1000n).padStart(3, "0")}`,
+              { allowDecimals: true },
+            );
+            if (!exact.ok) throw new Error("bad exact quantity");
+            const next = applyOutboundMovement(balance, { quantity: exact.value });
+            expect(next.ok).toBe(true);
+            if (next.ok) {
+              balance = next.value.balance;
+              expect(balance.onHandScaled).toBe(0n);
+              expect(balance.totalValueUsd.minorUnits).toBe(0);
+            }
+          }
+          expect(balance.onHandScaled).toBeGreaterThanOrEqual(0n);
+          expect(balance.totalValueUsd.minorUnits).toBeGreaterThanOrEqual(0);
+          if (balance.onHandScaled === 0n) {
+            expect(balance.totalValueUsd.minorUnits).toBe(0);
+          }
+        }
       }),
     );
   });

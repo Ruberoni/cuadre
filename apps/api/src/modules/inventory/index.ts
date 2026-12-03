@@ -2,8 +2,13 @@
 // domain/, application/, infrastructure/ or http/.
 import { scaledQuantityToString } from "@cuadre/shared-kernel";
 import type { Db, DbExecutor, DbTransaction } from "../../db/client.ts";
-import type { InboundMovementInput, KardexLookups } from "./application/inventory-repository.ts";
+import type {
+  InboundMovementInput,
+  KardexLookups,
+  OutboundMovementInput,
+} from "./application/inventory-repository.ts";
 import { recordInboundMovementsUseCase } from "./application/record-inbound-movements.ts";
+import { recordOutboundMovementsUseCase } from "./application/record-outbound-movements.ts";
 import { deriveAverageCostUsd, deriveRoundedAverageCostUsd } from "./domain/stock.ts";
 import { createKardexRoutes } from "./http/kardex.routes.ts";
 import { createInventoryRoutes } from "./http/on-hand.routes.ts";
@@ -12,6 +17,7 @@ import { createDrizzleInventoryRepository } from "./infrastructure/drizzle-inven
 export type {
   InboundMovementInput,
   KardexLookups,
+  OutboundMovementInput,
   RecordInboundMovementsError,
 } from "./application/inventory-repository.ts";
 
@@ -27,6 +33,13 @@ export function createInventoryModule({ db }: { db: Db }) {
      */
     recordInboundMovements: (items: readonly InboundMovementInput[], tx: DbTransaction) =>
       recordInboundMovementsUseCase(repository, items, tx),
+
+    /**
+     * Lowers stock inside the caller's transaction (ADR-008) at the current weighted average cost;
+     * fails with `INSUFFICIENT_STOCK` if any line exceeds on-hand (ADR-007).
+     */
+    recordOutboundMovements: (items: readonly OutboundMovementInput[], tx: DbTransaction) =>
+      recordOutboundMovementsUseCase(repository, items, tx),
 
     /** On hand (thousandths), total value, and the derived average, for tests and later readers. */
     async getStockBalance(productId: string, tx?: DbExecutor) {

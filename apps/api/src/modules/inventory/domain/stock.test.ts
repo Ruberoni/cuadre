@@ -9,6 +9,7 @@ import {
 import { describe, expect, it } from "vitest";
 import {
   applyInboundMovement,
+  applyOutboundMovement,
   buildStockLedger,
   computeInboundCostUsd,
   computeUnitCostUsd,
@@ -253,5 +254,50 @@ describe("buildStockLedger (ADR-007)", () => {
     ]);
 
     expect(result).toEqual({ ok: false, error: "INSUFFICIENT_STOCK" });
+  });
+});
+
+describe("applyOutboundMovement (ADR-007)", () => {
+  it("3 units with stock value $10,00 take $3,33, $3,34, $3,33 and end at $0,00", () => {
+    const initial = inbound(zeroStockBalance(PRODUCT), "3", 1000);
+
+    const out1 = applyOutboundMovement(initial, { quantity: qty("1") });
+    expect(out1.ok).toBe(true);
+    if (!out1.ok) return;
+    expect(out1.value.totalCostUsd).toEqual(cash(333));
+    expect(out1.value.balance.onHandScaled).toBe(2000n);
+    expect(out1.value.balance.totalValueUsd).toEqual(cash(667));
+
+    // Remaining: 2 units, $6,67 -> average $3,335 -> rounds half away from zero to $3,34.
+    const out2 = applyOutboundMovement(out1.value.balance, { quantity: qty("1") });
+    expect(out2.ok).toBe(true);
+    if (!out2.ok) return;
+    expect(out2.value.totalCostUsd).toEqual(cash(334));
+    expect(out2.value.balance.onHandScaled).toBe(1000n);
+    expect(out2.value.balance.totalValueUsd).toEqual(cash(333));
+
+    // Emptying stock takes the exact remaining value ($3,33) and leaves $0,00.
+    const out3 = applyOutboundMovement(out2.value.balance, { quantity: qty("1") });
+    expect(out3.ok).toBe(true);
+    if (!out3.ok) return;
+    expect(out3.value.totalCostUsd).toEqual(cash(333));
+    expect(out3.value.balance.onHandScaled).toBe(0n);
+    expect(out3.value.balance.totalValueUsd).toEqual(cash(0));
+  });
+
+  it("supports decimal quantities and fails with INSUFFICIENT_STOCK when exceeding on-hand", () => {
+    const balance = inbound(zeroStockBalance(PRODUCT), "5.5", 1100);
+    const tooMuch = applyOutboundMovement(balance, { quantity: qty("5.501") });
+    expect(tooMuch).toEqual({ ok: false, error: "INSUFFICIENT_STOCK" });
+
+    const emptyTooMuch = applyOutboundMovement(zeroStockBalance(PRODUCT), { quantity: qty("1") });
+    expect(emptyTooMuch).toEqual({ ok: false, error: "INSUFFICIENT_STOCK" });
+
+    const partial = applyOutboundMovement(balance, { quantity: qty("2.5") });
+    expect(partial.ok).toBe(true);
+    if (!partial.ok) return;
+    expect(partial.value.totalCostUsd).toEqual(cash(500));
+    expect(partial.value.balance.onHandScaled).toBe(3000n);
+    expect(partial.value.balance.totalValueUsd).toEqual(cash(600));
   });
 });

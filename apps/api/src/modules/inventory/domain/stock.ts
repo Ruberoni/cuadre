@@ -31,6 +31,15 @@ export type InboundMovement = {
   readonly totalCostUsd: Money;
 };
 
+export type OutboundMovement = {
+  readonly quantity: Quantity;
+};
+
+export type ApplyOutboundResult = {
+  readonly balance: StockBalance;
+  readonly totalCostUsd: Money;
+};
+
 export type ApplyInboundError = "INVALID_COST" | "QUANTITY_OUT_OF_RANGE" | "AMOUNT_OUT_OF_RANGE";
 
 export function zeroStockBalance(productId: string): StockBalance {
@@ -66,6 +75,46 @@ export function applyInboundMovement(
   const value = add(current.totalValueUsd, movement.totalCostUsd);
   if (!value.ok) return err("AMOUNT_OUT_OF_RANGE");
   return ok({ productId: current.productId, onHandScaled, totalValueUsd: value.value });
+}
+
+/**
+ * Lowers stock by `movement.quantity` using the current weighted average cost (`round(quantity ×
+ * value ÷ onHand)`). Emptying stock takes the whole remaining value so value is zero when on-hand
+ * is zero (ADR-007).
+ */
+export function applyOutboundMovement(
+  current: StockBalance,
+  movement: OutboundMovement,
+): Result<ApplyOutboundResult, "INSUFFICIENT_STOCK"> {
+  if (movement.quantity.scaled > current.onHandScaled) {
+    return err("INSUFFICIENT_STOCK");
+  }
+  const nextOnHandScaled = current.onHandScaled - movement.quantity.scaled;
+  if (nextOnHandScaled === 0n) {
+    return ok({
+      balance: zeroStockBalance(current.productId),
+      totalCostUsd: current.totalValueUsd,
+    });
+  }
+  const costMinor = Number(
+    divideRoundHalfAwayFromZero(
+      BigInt(current.totalValueUsd.minorUnits) * movement.quantity.scaled,
+      current.onHandScaled,
+    ),
+  );
+  const cost = money(costMinor, "USD");
+  const nextValue = money(current.totalValueUsd.minorUnits - costMinor, "USD");
+  if (!cost.ok || !nextValue.ok) {
+    throw new Error(`Unexpected outbound stock arithmetic overflow for ${current.productId}`);
+  }
+  return ok({
+    balance: {
+      productId: current.productId,
+      onHandScaled: nextOnHandScaled,
+      totalValueUsd: nextValue.value,
+    },
+    totalCostUsd: cost.value,
+  });
 }
 
 /**
