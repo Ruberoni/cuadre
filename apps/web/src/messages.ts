@@ -776,7 +776,8 @@ export const salesOrderFieldMessages: Record<
   documentDate: purchaseOrderFieldMessages.documentDate,
   lines: {
     OUT_OF_RANGE: "El total del pedido supera el monto máximo permitido.",
-    AMOUNT_OUT_OF_RANGE: "El total del pedido supera el monto máximo permitido.",
+    AMOUNT_OUT_OF_RANGE:
+      "El equivalente en bolívares a la tasa BCV supera el monto máximo permitido.",
   },
   productId: purchaseOrderFieldMessages.productId,
   quantity: purchaseOrderFieldMessages.quantity,
@@ -814,6 +815,7 @@ export const salesOrdersMessages = {
   nextPage: "Página siguiente",
   saved: "Borrador guardado.",
   deleted: "Borrador eliminado.",
+  issued: "Pedido emitido.",
   empty: {
     title: "Aún no hay pedidos",
     description: "Los pedidos en borrador se pueden editar o eliminar antes de emitirlos.",
@@ -821,6 +823,7 @@ export const salesOrdersMessages = {
   },
   loadError: "No se pudo cargar la lista de pedidos. Revisar la conexión e intentar de nuevo.",
   detailLoadError: "No se pudo cargar el pedido. Revisar la conexión e intentar de nuevo.",
+  notFound: "No se encontró el pedido.",
   retry: "Reintentar",
   form: {
     customer: "Cliente",
@@ -844,10 +847,20 @@ export const salesOrdersMessages = {
     removeLine: "Quitar línea",
     submit: "Guardar borrador",
     submitting: "Guardando…",
+    issue: "Emitir",
+    issuing: "Emitiendo…",
+    issueDirtyHint: "Guardar borrador antes de emitir.",
     delete: "Eliminar borrador",
     deleting: "Eliminando…",
     cancel: "Cancelar",
     back: "Volver",
+    issueDialog: {
+      title: "¿Emitir pedido?",
+      description:
+        "Al emitirlo se congelará la tasa BCV para la fecha del documento y el pedido no podrá editarse ni eliminarse. Esta acción no se puede deshacer.",
+      confirm: "Emitir",
+      cancel: "Cancelar",
+    },
     deleteDialog: {
       title: "¿Eliminar este borrador?",
       description: "Esta acción elimina el borrador del pedido y no se puede deshacer.",
@@ -858,9 +871,11 @@ export const salesOrdersMessages = {
   errors: {
     FORBIDDEN_READ: "Solo un administrador, ventas o almacén puede ver pedidos.",
     FORBIDDEN_WRITE: "Solo un administrador o ventas puede gestionar pedidos.",
+    EMPTY_DOCUMENT: "El pedido debe tener al menos una línea para poder emitirlo.",
     DOCUMENT_NOT_DRAFT: "Este pedido ya fue emitido y no se puede editar ni eliminar.",
     saveFailed: "No se pudo guardar el borrador. Revisar la conexión e intentar de nuevo.",
     deleteFailed: "No se pudo eliminar el borrador. Revisar la conexión e intentar de nuevo.",
+    issueFailed: "No se pudo emitir el pedido. Revisar la conexión e intentar de nuevo.",
   },
 } as const;
 

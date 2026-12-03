@@ -73,3 +73,19 @@ export function useDeleteSalesOrder() {
     },
   });
 }
+
+export function useIssueSalesOrder(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiRequest(`/sales-orders/${encodeURIComponent(id)}/issue`, SalesOrder, {
+        method: "POST",
+      }),
+    onSuccess: (result) => {
+      if (result.ok) {
+        queryClient.setQueryData([...SALES_ORDERS_KEY, "detail", id], result.value);
+        void queryClient.invalidateQueries({ queryKey: SALES_ORDERS_KEY });
+      }
+    },
+  });
+}
