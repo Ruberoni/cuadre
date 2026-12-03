@@ -119,5 +119,42 @@ export async function seedSalesOrders(
   }
   created += 1;
 
+  // Seed a second issued sales order so one issued order remains open to invoice after demo invoice seed.
+  const secondIssuedDraft = await createSalesOrderUseCase(
+    repository,
+    lookups,
+    {
+      customerId: progresoId,
+      documentDate: addDays(today, -2),
+      lines: [
+        {
+          productId: harina.id,
+          quantity: "10",
+          unitPrice: { minorUnits: harina.salePrice.minorUnits, currency: "USD" },
+        },
+        {
+          productId: atun.id,
+          quantity: "5",
+          unitPrice: { minorUnits: atun.salePrice.minorUnits, currency: "USD" },
+        },
+      ],
+    },
+    today,
+  );
+  if (!secondIssuedDraft.ok) {
+    throw new Error(
+      `Second demo issued sales order failed validation: ${JSON.stringify(secondIssuedDraft)}`,
+    );
+  }
+  const secondIssued = await issueSalesOrderUseCase(
+    { db, repository, lookups, exchangeRates },
+    secondIssuedDraft.value.order.id,
+    today,
+  );
+  if (!secondIssued.ok) {
+    throw new Error(`Second demo sales order failed issue: ${JSON.stringify(secondIssued)}`);
+  }
+  created += 1;
+
   return created;
 }

@@ -23,6 +23,7 @@ import { toDocumentTotalsDto } from "../../../http/document-totals-dto.ts";
 import { createSalesOrderUseCase } from "../application/create-sales-order.ts";
 import { deleteSalesOrderUseCase } from "../application/delete-sales-order.ts";
 import { getSalesOrderUseCase } from "../application/get-sales-order.ts";
+import type { InvoiceRepository } from "../application/invoice-repository.ts";
 import {
   type IssueSalesOrderExchangeRates,
   issueSalesOrderUseCase,
@@ -83,6 +84,7 @@ function toSalesOrderDto(enriched: EnrichedSalesOrder): SalesOrder {
             minorUnits: enriched.vesTotalEquivalent.minorUnits,
             currency: enriched.vesTotalEquivalent.currency,
           },
+    invoice: enriched.invoice,
   };
 }
 
@@ -106,6 +108,7 @@ function toSalesOrderSummaryDto(enriched: EnrichedSalesOrder): SalesOrderSummary
             minorUnits: enriched.vesTotalEquivalent.minorUnits,
             currency: enriched.vesTotalEquivalent.currency,
           },
+    invoice: enriched.invoice,
   };
 }
 
@@ -264,12 +267,18 @@ export function createSalesOrderRoutes(
   lookups: SalesLookups,
   exchangeRates: IssueSalesOrderExchangeRates,
   today: () => CalendarDate,
+  invoices?: Pick<InvoiceRepository, "findBySalesOrderIds">,
 ): OpenAPIHono {
   const routes = new OpenAPIHono(openApiOptions);
 
   routes.openapi(listSalesOrdersRoute, async (c) => {
     const query = c.req.valid("query");
-    const result = await listSalesOrdersUseCase(repository, lookups, { page: query.page });
+    const result = await listSalesOrdersUseCase(
+      repository,
+      lookups,
+      { page: query.page },
+      invoices,
+    );
     return c.json(
       {
         items: result.items.map(toSalesOrderSummaryDto),
@@ -283,7 +292,7 @@ export function createSalesOrderRoutes(
 
   routes.openapi(getSalesOrderRoute, async (c) => {
     const { id } = c.req.valid("param");
-    const result = await getSalesOrderUseCase(repository, lookups, id);
+    const result = await getSalesOrderUseCase(repository, lookups, id, invoices);
     if (!result.ok) {
       return c.json(errorBody(result.error), GET_SALES_ORDER_ERROR_STATUS[result.error]);
     }

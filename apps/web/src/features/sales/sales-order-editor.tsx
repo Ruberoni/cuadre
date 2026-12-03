@@ -1,5 +1,6 @@
 import {
   type FieldIssue,
+  INVOICE_ROLES,
   type Product,
   SALES_ORDER_ROLES,
   type SalesOrder,
@@ -53,6 +54,7 @@ import { defaultPagedSearch } from "@/lib/search";
 import {
   documentStatusLabels,
   errorMessages,
+  invoicesMessages,
   priceParseMessages,
   salesOrderFieldMessage,
   salesOrderFieldMessages,
@@ -665,6 +667,9 @@ export function SalesOrderEditor({
 
 function ReadOnlySalesOrder({ order }: { order: SalesOrder }) {
   const m = salesOrdersMessages.form;
+  const role = useSignedInUser().role;
+  const canReadInvoice = INVOICE_ROLES.read.includes(role);
+  const canWriteInvoice = INVOICE_ROLES.write.includes(role);
   return (
     <div className="flex max-w-[calc(var(--viewport-min)-var(--sidebar-width)-var(--space-6)*2)] flex-col gap-6">
       <div className="flex items-center gap-2">
@@ -741,7 +746,21 @@ function ReadOnlySalesOrder({ order }: { order: SalesOrder }) {
         vesTotalEquivalent={order.vesTotalEquivalent}
       />
 
-      <div>
+      <div className="flex items-center gap-2">
+        {order.status === "ISSUED" && order.invoice !== null && canReadInvoice ? (
+          <Button asChild variant="outline">
+            <Link to="/facturas/$id" params={{ id: order.invoice.id }}>
+              {invoicesMessages.viewInvoiceAction}
+            </Link>
+          </Button>
+        ) : null}
+        {order.status === "ISSUED" && order.invoice === null && canWriteInvoice ? (
+          <Button asChild>
+            <Link to="/facturas/nueva" search={{ pedido: order.id }}>
+              {invoicesMessages.invoiceSalesOrderAction}
+            </Link>
+          </Button>
+        ) : null}
         <Button asChild variant="outline">
           <Link to="/pedidos" search={defaultPagedSearch}>
             {m.back}

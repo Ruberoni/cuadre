@@ -44,22 +44,19 @@ export function TotalsCard({
           <dt>{t.total}</dt>
           <dd className="tabular-nums">{formatMoney(total, currency)}</dd>
         </div>
-        {frozenRate !== undefined &&
-        frozenRate !== null &&
-        vesTotalEquivalent !== undefined &&
-        vesTotalEquivalent !== null ? (
-          <>
-            <div className="flex justify-between border-t border-border pt-2 text-muted-foreground">
-              <dt>{t.frozenRate}</dt>
-              <dd className="tabular-nums">{formatBcvRate(frozenRate)}</dd>
-            </div>
-            <div className="flex justify-between font-medium">
-              <dt>{t.vesEquivalent}</dt>
-              <dd className="tabular-nums">
-                {formatMoney(vesTotalEquivalent.minorUnits, vesTotalEquivalent.currency)}
-              </dd>
-            </div>
-          </>
+        {frozenRate !== undefined && frozenRate !== null ? (
+          <div className="flex justify-between border-t border-border pt-2 text-muted-foreground">
+            <dt>{t.frozenRate}</dt>
+            <dd className="tabular-nums">{formatBcvRate(frozenRate)}</dd>
+          </div>
+        ) : null}
+        {vesTotalEquivalent !== undefined && vesTotalEquivalent !== null ? (
+          <div className="flex justify-between font-medium">
+            <dt>{t.vesEquivalent}</dt>
+            <dd className="tabular-nums">
+              {formatMoney(vesTotalEquivalent.minorUnits, vesTotalEquivalent.currency)}
+            </dd>
+          </div>
         ) : null}
       </dl>
     </div>

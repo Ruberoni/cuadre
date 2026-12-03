@@ -1,4 +1,10 @@
-import { KARDEX_PAGE_SIZE, KARDEX_ROLES, type KardexEntry, type Product } from "@cuadre/contracts";
+import {
+  INVOICE_ROLES,
+  KARDEX_PAGE_SIZE,
+  KARDEX_ROLES,
+  type KardexEntry,
+  type Product,
+} from "@cuadre/contracts";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -31,83 +37,111 @@ export const Route = createFileRoute("/_app/kardex/")({
   component: KardexPage,
 });
 
-const columns: readonly Column<KardexEntry>[] = [
-  {
-    id: "documentDate",
-    header: kardexMessages.columns.documentDate,
-    cell: (entry) => <span className="tabular-nums">{formatDate(entry.documentDate)}</span>,
-  },
-  {
-    id: "document",
-    header: kardexMessages.columns.document,
-    cell: (entry) => (
-      <Link
-        to="/recepciones-de-mercancia/$id"
-        params={{ id: entry.referenceId }}
-        className="inline-flex min-h-(--target-min) items-center font-medium text-primary underline-offset-4 hover:underline"
-      >
-        {kardexMessages.referenceDocument(entry.referenceType, entry.referenceNumber)}
-      </Link>
-    ),
-  },
-  {
-    id: "inbound",
-    header: kardexMessages.columns.inbound,
-    align: "right",
-    cell: (entry) => (
-      <span className="tabular-nums">
-        {entry.direction === "INBOUND" ? formatQuantity(entry.quantity) : kardexMessages.emptyCell}
-      </span>
-    ),
-  },
-  {
-    id: "outbound",
-    header: kardexMessages.columns.outbound,
-    align: "right",
-    cell: (entry) => (
-      <span className="tabular-nums">
-        {entry.direction === "OUTBOUND" ? formatQuantity(entry.quantity) : kardexMessages.emptyCell}
-      </span>
-    ),
-  },
-  {
-    id: "unitCost",
-    header: kardexMessages.columns.unitCost,
-    align: "right",
-    cell: (entry) => (
-      <span className="tabular-nums">
-        {formatMoney(entry.unitCost.minorUnits, entry.unitCost.currency)}
-      </span>
-    ),
-  },
-  {
-    id: "averageCostAfter",
-    header: kardexMessages.columns.averageCostAfter,
-    align: "right",
-    cell: (entry) => (
-      <span className="tabular-nums">
-        {entry.averageCostAfter === null
-          ? kardexMessages.emptyCell
-          : formatMoney(entry.averageCostAfter.minorUnits, entry.averageCostAfter.currency)}
-      </span>
-    ),
-  },
-  {
-    id: "onHandAfter",
-    header: kardexMessages.columns.onHandAfter,
-    align: "right",
-    cell: (entry) => (
-      <span className="font-medium tabular-nums">{formatQuantity(entry.onHandAfter)}</span>
-    ),
-  },
-];
-
 function KardexPage() {
   usePageTitle(kardexMessages.pageTitle);
   const role = useSignedInUser().role;
   const canRead = KARDEX_ROLES.read.includes(role);
+  const canReadInvoices = INVOICE_ROLES.read.includes(role);
   const { producto, page } = Route.useSearch();
   const navigate = Route.useNavigate();
+
+  const columns: readonly Column<KardexEntry>[] = useMemo(
+    () => [
+      {
+        id: "documentDate",
+        header: kardexMessages.columns.documentDate,
+        cell: (entry) => <span className="tabular-nums">{formatDate(entry.documentDate)}</span>,
+      },
+      {
+        id: "document",
+        header: kardexMessages.columns.document,
+        cell: (entry) => {
+          const label = kardexMessages.referenceDocument(
+            entry.referenceType,
+            entry.referenceNumber,
+          );
+          if (entry.referenceType === "GOODS_RECEIPT") {
+            return (
+              <Link
+                to="/recepciones-de-mercancia/$id"
+                params={{ id: entry.referenceId }}
+                className="inline-flex min-h-(--target-min) items-center font-medium text-primary underline-offset-4 hover:underline"
+              >
+                {label}
+              </Link>
+            );
+          }
+          if (canReadInvoices) {
+            return (
+              <Link
+                to="/facturas/$id"
+                params={{ id: entry.referenceId }}
+                className="inline-flex min-h-(--target-min) items-center font-medium text-primary underline-offset-4 hover:underline"
+              >
+                {label}
+              </Link>
+            );
+          }
+          return <span>{label}</span>;
+        },
+      },
+      {
+        id: "inbound",
+        header: kardexMessages.columns.inbound,
+        align: "right",
+        cell: (entry) => (
+          <span className="tabular-nums">
+            {entry.direction === "INBOUND"
+              ? formatQuantity(entry.quantity)
+              : kardexMessages.emptyCell}
+          </span>
+        ),
+      },
+      {
+        id: "outbound",
+        header: kardexMessages.columns.outbound,
+        align: "right",
+        cell: (entry) => (
+          <span className="tabular-nums">
+            {entry.direction === "OUTBOUND"
+              ? formatQuantity(entry.quantity)
+              : kardexMessages.emptyCell}
+          </span>
+        ),
+      },
+      {
+        id: "unitCost",
+        header: kardexMessages.columns.unitCost,
+        align: "right",
+        cell: (entry) => (
+          <span className="tabular-nums">
+            {formatMoney(entry.unitCost.minorUnits, entry.unitCost.currency)}
+          </span>
+        ),
+      },
+      {
+        id: "averageCostAfter",
+        header: kardexMessages.columns.averageCostAfter,
+        align: "right",
+        cell: (entry) => (
+          <span className="tabular-nums">
+            {entry.averageCostAfter === null
+              ? kardexMessages.emptyCell
+              : formatMoney(entry.averageCostAfter.minorUnits, entry.averageCostAfter.currency)}
+          </span>
+        ),
+      },
+      {
+        id: "onHandAfter",
+        header: kardexMessages.columns.onHandAfter,
+        align: "right",
+        cell: (entry) => (
+          <span className="font-medium tabular-nums">{formatQuantity(entry.onHandAfter)}</span>
+        ),
+      },
+    ],
+    [canReadInvoices],
+  );
 
   const [open, setOpen] = useState(false);
   const [searchInput, setSearchInput] = useState("");

@@ -48,17 +48,19 @@ export function createApp({ db, auth, today }: { db: Db; auth: Auth; today?: () 
     inventory,
     ...(today === undefined ? {} : { today }),
   });
-  const inventoryRoutes = inventory.createRoutes({
-    findProductById: async (id) => (await catalog.findProductsByIds([id])).get(id) ?? null,
-    findGoodsReceiptInvoiceNumbersByIds: (ids) =>
-      purchasing.findGoodsReceiptInvoiceNumbersByIds(ids),
-  });
   const sales = createSalesModule({
     db,
     partners,
     catalog,
     exchangeRates,
+    inventory,
     ...(today === undefined ? {} : { today }),
+  });
+  const inventoryRoutes = inventory.createRoutes({
+    findProductById: async (id) => (await catalog.findProductsByIds([id])).get(id) ?? null,
+    findGoodsReceiptInvoiceNumbersByIds: (ids) =>
+      purchasing.findGoodsReceiptInvoiceNumbersByIds(ids),
+    findInvoiceNumbersByIds: (ids) => sales.findInvoiceNumbersByIds(ids),
   });
 
   app.route("/api", catalog.routes);

@@ -1,0 +1,184 @@
+import { INVOICE_ROLES, type InvoiceSummary } from "@cuadre/contracts";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo } from "react";
+import { useInvoices } from "@/api/invoices";
+import { usePageTitle, useSignedInUser } from "@/components/app-layout";
+import { type Column, DataTable, Pager } from "@/components/data-table";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { formatDate, formatMoney } from "@/lib/format";
+import { pagedSearchSchema } from "@/lib/search";
+import { documentStatusLabels, invoicesMessages } from "@/messages";
+
+export const Route = createFileRoute("/_app/facturas/")({
+  validateSearch: pagedSearchSchema,
+  component: InvoicesListPage,
+});
+
+function InvoicesListPage() {
+  usePageTitle(invoicesMessages.pageTitle);
+  const role = useSignedInUser().role;
+  const canRead = INVOICE_ROLES.read.includes(role);
+  const canWrite = INVOICE_ROLES.write.includes(role);
+  const { page } = Route.useSearch();
+  const navigate = Route.useNavigate();
+
+  const invoices = useInvoices({ page }, canRead);
+  const data = invoices.data;
+  const settled = data !== undefined && !invoices.isPlaceholderData;
+  const lastPage = data === undefined ? 1 : Math.max(1, Math.ceil(data.total / data.pageSize));
+
+  useEffect(() => {
+    if (settled && data.total > 0 && page > lastPage) {
+      void navigate({ search: { page: lastPage }, replace: true });
+    }
+  }, [settled, data, page, lastPage, navigate]);
+
+  const columns: readonly Column<InvoiceSummary>[] = useMemo(
+    () => [
+      {
+        id: "invoiceNumber",
+        header: invoicesMessages.columns.invoiceNumber,
+        cell: (invoice) => (
+          <Link
+            to="/facturas/$id"
+            params={{ id: invoice.id }}
+            className="inline-flex min-h-(--target-min) items-center font-medium text-primary underline-offset-4 hover:underline tabular-nums"
+          >
+            {invoice.invoiceNumber ?? invoicesMessages.draftNumberLabel}
+          </Link>
+        ),
+      },
+      {
+        id: "documentDate",
+        header: invoicesMessages.columns.documentDate,
+        cell: (invoice) => <span className="tabular-nums">{formatDate(invoice.documentDate)}</span>,
+      },
+      {
+        id: "customer",
+        header: invoicesMessages.columns.customer,
+        cell: (invoice) => (
+          <Link
+            to="/facturas/$id"
+            params={{ id: invoice.id }}
+            className="block max-w-80 truncate hover:underline"
+            title={invoice.customer.name}
+          >
+            {invoice.customer.name}
+          </Link>
+        ),
+      },
+      {
+        id: "currency",
+        header: invoicesMessages.columns.currency,
+        cell: (invoice) => invoice.currency,
+      },
+      {
+        id: "status",
+        header: invoicesMessages.columns.status,
+        cell: (invoice) => (
+          <Badge variant={invoice.status === "ISSUED" ? "success" : "secondary"}>
+            {documentStatusLabels[invoice.status]}
+          </Badge>
+        ),
+      },
+      {
+        id: "total",
+        header: invoicesMessages.columns.total,
+        align: "right",
+        cell: (invoice) =>
+          formatMoney(invoice.totals.total.minorUnits, invoice.totals.total.currency),
+      },
+    ],
+    [],
+  );
+
+  if (!canRead) {
+    return (
+      <div className="max-w-[calc(var(--viewport-min)-var(--sidebar-width)-var(--space-6)*2)]">
+        <Alert variant="destructive" role="alert" className="block">
+          {invoicesMessages.errors.FORBIDDEN_READ}
+        </Alert>
+      </div>
+    );
+  }
+
+  const noInvoicesAtAll = settled && data.total === 0;
+
+  return (
+    <div className="flex max-w-[calc(var(--viewport-min)-var(--sidebar-width)-var(--space-6)*2)] flex-col gap-4">
+      {noInvoicesAtAll ? (
+        <div className="flex flex-col items-center gap-2 rounded-md border border-border px-6 py-12 text-center">
+          <p className="text-section-title">{invoicesMessages.empty.title}</p>
+          <p className="text-body text-muted-foreground">
+            {canWrite
+              ? invoicesMessages.empty.description
+              : invoicesMessages.empty.readOnlyDescription}
+          </p>
+          {canWrite ? (
+            <div className="pt-2">
+              <Button asChild>
+                <Link to="/facturas/nueva" search={{}}>
+                  {invoicesMessages.newInvoice}
+                </Link>
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <>
+          {canWrite ? (
+            <div className="flex justify-end">
+              <Button asChild>
+                <Link to="/facturas/nueva" search={{}}>
+                  {invoicesMessages.newInvoice}
+                </Link>
+              </Button>
+            </div>
+          ) : null}
+
+          {invoices.isError && data === undefined ? (
+            <Alert variant="destructive" className="flex items-center justify-between gap-4">
+              <span>{invoicesMessages.loadError}</span>
+              <Button
+                variant="outline"
+                loading={invoices.isFetching}
+                onClick={() => void invoices.refetch()}
+              >
+                {invoicesMessages.retry}
+              </Button>
+            </Alert>
+          ) : (
+            <>
+              <DataTable
+                columns={columns}
+                rows={data?.items ?? []}
+                rowKey={(invoice) => invoice.id}
+                caption={invoicesMessages.tableCaption}
+                loading={data === undefined}
+                busy={invoices.isFetching}
+              />
+              {data === undefined ? null : (
+                <Pager
+                  summary={invoicesMessages.pager(
+                    (data.page - 1) * data.pageSize + 1,
+                    (data.page - 1) * data.pageSize + data.items.length,
+                    data.total,
+                  )}
+                  previousLabel={invoicesMessages.previousPage}
+                  nextLabel={invoicesMessages.nextPage}
+                  hasPrevious={data.page > 1}
+                  hasNext={data.page * data.pageSize < data.total}
+                  busy={invoices.isFetching}
+                  onPrevious={() => void navigate({ search: { page: data.page - 1 } })}
+                  onNext={() => void navigate({ search: { page: data.page + 1 } })}
+                />
+              )}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
