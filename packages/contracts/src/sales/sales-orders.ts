@@ -75,6 +75,13 @@ export type SalesOrderLine = z.infer<typeof SalesOrderLine>;
 export const SalesOrderTotals = DocumentTotals;
 export type SalesOrderTotals = DocumentTotals;
 
+export const SalesOrderInvoiceRef = z.object({
+  id: z.uuid(),
+  status: z.enum(DOCUMENT_STATUSES),
+  invoiceNumber: z.string().nullable(),
+});
+export type SalesOrderInvoiceRef = z.infer<typeof SalesOrderInvoiceRef>;
+
 export const SalesOrder = z.object({
   id: z.uuid(),
   customer: SalesOrderCustomer,
@@ -84,6 +91,7 @@ export const SalesOrder = z.object({
   lines: z.array(SalesOrderLine),
   totals: SalesOrderTotals,
   vesTotalEquivalent: MoneyDto.nullable(),
+  invoice: SalesOrderInvoiceRef.nullable(),
 });
 export type SalesOrder = z.infer<typeof SalesOrder>;
 
@@ -96,6 +104,7 @@ export const SalesOrderSummary = z.object({
   lineCount: z.number().int().min(0),
   totals: SalesOrderTotals,
   vesTotalEquivalent: MoneyDto.nullable(),
+  invoice: SalesOrderInvoiceRef.nullable(),
 });
 export type SalesOrderSummary = z.infer<typeof SalesOrderSummary>;
 

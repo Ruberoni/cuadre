@@ -16,7 +16,7 @@ export const KARDEX_ROLES: Readonly<Record<"read", readonly Role[]>> = {
 export const STOCK_MOVEMENT_DIRECTIONS = ["INBOUND", "OUTBOUND"] as const;
 export type StockMovementDirection = (typeof STOCK_MOVEMENT_DIRECTIONS)[number];
 
-export const STOCK_MOVEMENT_REFERENCE_TYPES = ["GOODS_RECEIPT"] as const;
+export const STOCK_MOVEMENT_REFERENCE_TYPES = ["GOODS_RECEIPT", "INVOICE"] as const;
 export type StockMovementReferenceType = (typeof STOCK_MOVEMENT_REFERENCE_TYPES)[number];
 
 const UsdMoney = MoneyDto.extend({ currency: z.literal("USD") });

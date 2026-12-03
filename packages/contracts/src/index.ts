@@ -144,6 +144,21 @@ export {
   SavePurchaseOrderRequest,
 } from "./purchasing/purchase-orders.ts";
 export {
+  CreateInvoiceRequest,
+  INVOICE_ISSUE_CODES,
+  INVOICE_ROLES,
+  INVOICES_PAGE_SIZE,
+  Invoice,
+  InvoiceIdParam,
+  type InvoiceIssueCode,
+  InvoiceLine,
+  InvoiceSummary,
+  InvoiceTotals,
+  ListInvoicesQuery,
+  ListInvoicesResponse,
+  UpdateInvoiceRequest,
+} from "./sales/invoices.ts";
+export {
   ListSalesOrdersQuery,
   ListSalesOrdersResponse,
   SALES_ORDER_ISSUE_CODES,
@@ -152,6 +167,7 @@ export {
   SalesOrder,
   SalesOrderCustomer,
   SalesOrderIdParam,
+  SalesOrderInvoiceRef,
   type SalesOrderIssueCode,
   SalesOrderLine,
   SalesOrderLineInput,
