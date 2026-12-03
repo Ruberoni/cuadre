@@ -43,7 +43,7 @@ On a smoke failure it prints the paths of the Playwright `trace.zip` and screens
 
 ## Inspecting the running app beyond the smoke test
 
-1. Start Postgres and prepare the dev database: `docker compose up -d`, `pnpm db:migrate`, `pnpm db:seed`.
+1. Start Postgres and prepare the dev database: `docker compose up -d --wait`, `pnpm db:migrate`, `pnpm db:seed`.
 2. Start the `api` (port 3000) and `web` (port 5173) dev servers as background daemons with `run_command` using **`IsDaemon: true` and `BypassSandbox: true`**:
    - `pnpm --filter @cuadre/api dev`
    - `pnpm --filter @cuadre/web dev`

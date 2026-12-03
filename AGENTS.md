@@ -38,7 +38,7 @@ Modules (MVP): `catalog`, `partners`, `purchasing`, `inventory`, `sales`, `billi
 Requires Node 26 (`.nvmrc`) and pnpm (pinned in `package.json`).
 
 ```bash
-docker compose up -d                      # Postgres on localhost:5433 (override with POSTGRES_PORT); no .env needed
+docker compose up -d --wait               # Postgres on localhost:5433 (override with POSTGRES_PORT); no .env needed
 pnpm db:migrate && pnpm db:seed           # migrate + seed dev DB (one user per role + demo data; safe to rerun)
 pnpm dev                                  # api (http://localhost:3000, GET /health, /openapi.json) + web (http://localhost:5173)
 pnpm test:unit                            # unit + property tests (no DB)
