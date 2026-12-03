@@ -144,6 +144,7 @@ export {
   SavePurchaseOrderRequest,
 } from "./purchasing/purchase-orders.ts";
 export {
+  BusinessInfo,
   CreateInvoiceRequest,
   INVOICE_ISSUE_CODES,
   INVOICE_ROLES,
