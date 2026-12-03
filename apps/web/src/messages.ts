@@ -6,6 +6,7 @@ import type {
   ExchangeRateField,
   ExchangeRateIssueCode,
   GoodsReceiptIssueCode,
+  InvoiceIssueCode,
   PartnerField,
   PartnerIssueCode,
   ProductField,
@@ -62,6 +63,12 @@ export const errorMessages: Record<
   GOODS_RECEIPT_ALREADY_EXISTS: () =>
     "Esta orden de compra ya tiene una recepción de mercancía registrada.",
   PURCHASE_ORDER_NOT_ISSUED: () => "Solo se pueden recibir órdenes de compra emitidas.",
+  INSUFFICIENT_STOCK: ({ sku }) =>
+    sku === undefined
+      ? "No hay existencia suficiente para emitir la factura."
+      : `No hay existencia suficiente del producto ${sku} para emitir la factura.`,
+  SALES_ORDER_NOT_ISSUED: () => "Solo se pueden facturar pedidos emitidos.",
+  INVOICE_ALREADY_EXISTS: () => "Este pedido ya tiene una factura registrada.",
   NOT_FOUND: () => "No se encontró lo que se buscaba.",
   // Products handoff (#7): default screen is Productos; module-specific alerts override below.
   FORBIDDEN: () => "Solo un administrador puede crear o editar productos.",
@@ -188,6 +195,7 @@ export const shellMessages = {
   kardex: "Kardex",
   customers: "Clientes",
   salesOrders: "Pedidos",
+  invoices: "Facturas",
   headerRatePrefix: (date: string) => `Tasa BCV ${date}`,
   noRateBadge: "Sin tasa BCV",
   registerRateLink: "Registrar tasa",
@@ -879,6 +887,123 @@ export const salesOrdersMessages = {
   },
 } as const;
 
+export const invoiceFieldMessages: Record<
+  "salesOrderId" | "currency" | "documentDate" | "lines",
+  Partial<Record<InvoiceIssueCode, string>>
+> = {
+  salesOrderId: {
+    REQUIRED: "Falta el pedido.",
+    NOT_FOUND: "El pedido seleccionado no existe.",
+    INVALID: "Falta el pedido.",
+  },
+  currency: purchaseOrderFieldMessages.currency,
+  documentDate: purchaseOrderFieldMessages.documentDate,
+  lines: {
+    OUT_OF_RANGE: "El total de la factura supera el monto máximo permitido.",
+    AMOUNT_OUT_OF_RANGE:
+      "El equivalente o conversión en bolívares a la tasa BCV supera el monto máximo permitido.",
+  },
+};
+
+export function invoiceFieldMessage(field: string, code: string): string | undefined {
+  const leaf = field.includes(".") ? (field.split(".").at(-1) ?? field) : field;
+  const messages: Partial<Record<string, Partial<Record<string, string>>>> = invoiceFieldMessages;
+  return messages[leaf]?.[code];
+}
+
+export const invoicesMessages = {
+  pageTitle: "Facturas",
+  newPageTitle: "Nueva factura",
+  detailPageTitle: "Factura",
+  newInvoice: "Nueva factura",
+  invoiceSalesOrderAction: "Facturar",
+  viewInvoiceAction: "Ver factura",
+  tableCaption: "Facturas, ordenadas por fecha más reciente",
+  draftNumberLabel: "Borrador",
+  columns: {
+    invoiceNumber: "N.º",
+    documentDate: "Fecha",
+    customer: "Cliente",
+    currency: "Moneda",
+    status: "Estado",
+    total: "Total",
+  },
+  pager: (from: number, to: number, total: number) => `${from}–${to} de ${total} facturas`,
+  previousPage: "Página anterior",
+  nextPage: "Página siguiente",
+  saved: "Borrador guardado.",
+  deleted: "Borrador eliminado.",
+  issued: (invoiceNumber: string) => `Factura ${invoiceNumber} emitida.`,
+  empty: {
+    title: "Aún no hay facturas",
+    description: "Emite una factura a partir de un pedido emitido.",
+    readOnlyDescription: "Ventas o un administrador debe emitirlas.",
+  },
+  noEligibleOrders: "No hay pedidos emitidos pendientes por facturar.",
+  loadError: "No se pudo cargar la lista de facturas. Revisar la conexión e intentar de nuevo.",
+  detailLoadError: "No se pudo cargar la factura. Revisar la conexión e intentar de nuevo.",
+  notFound: "No se encontró la factura.",
+  retry: "Reintentar",
+  vesDraftNote:
+    "Los precios y totales en bolívares se calcularán con la tasa BCV vigente al emitir la factura.",
+  outstandingBalance: "Saldo pendiente",
+  form: {
+    salesOrder: "Pedido",
+    salesOrderPlaceholder: "Seleccionar pedido emitido…",
+    salesOrderOption: (date: string, customer: string, total: string) =>
+      `${date} — ${customer} (${total})`,
+    customer: "Cliente",
+    currency: "Moneda",
+    currencies: {
+      USD: "USD ($)",
+      VES: "VES (Bs.)",
+    },
+    documentDate: "Fecha",
+    documentDatePlaceholder: "dd/mm/aaaa",
+    documentDateHelp: "Formato dd/mm/aaaa. Hoy o una fecha pasada.",
+    linesHeading: "Líneas",
+    selectOrderForLines: "Selecciona un pedido para ver sus líneas.",
+    noLines: "El pedido no tiene líneas.",
+    product: "Producto",
+    quantity: "Cantidad",
+    unitPrice: "Precio unitario",
+    iva: "IVA",
+    lineSubtotal: "Subtotal",
+    submit: "Guardar borrador",
+    submitting: "Guardando…",
+    issue: "Emitir",
+    issuing: "Emitiendo…",
+    issueDirtyHint: "Guardar borrador antes de emitir.",
+    delete: "Eliminar borrador",
+    deleting: "Eliminando…",
+    cancel: "Cancelar",
+    back: "Volver",
+    issueDialog: {
+      title: "¿Emitir factura?",
+      description:
+        "Al emitirla se asignará el número correlativo, se congelará la tasa BCV, se descontará la existencia en almacén y la factura no podrá editarse ni eliminarse. Esta acción no se puede deshacer.",
+      confirm: "Emitir",
+      cancel: "Cancelar",
+    },
+    deleteDialog: {
+      title: "¿Eliminar este borrador?",
+      description: "Esta acción elimina el borrador de la factura y no se puede deshacer.",
+      confirm: "Eliminar",
+      cancel: "Cancelar",
+    },
+  },
+  errors: {
+    FORBIDDEN_READ: "Solo un administrador o ventas puede ver facturas.",
+    FORBIDDEN_WRITE: "Solo un administrador o ventas puede gestionar facturas.",
+    FORBIDDEN: "Solo un administrador o ventas puede gestionar facturas.",
+    EMPTY_DOCUMENT: "El pedido debe tener al menos una línea para poder emitir la factura.",
+    DOCUMENT_NOT_DRAFT: "Esta factura ya fue emitida y no se puede editar ni eliminar.",
+    saveFailed: "No se pudo guardar el borrador. Revisar la conexión e intentar de nuevo.",
+    deleteFailed: "No se pudo eliminar el borrador. Revisar la conexión e intentar de nuevo.",
+    issueFailed: "No se pudo emitir la factura. Revisar la conexión e intentar de nuevo.",
+  },
+} as const;
+
 export const kardexMessages = {
   pageTitle: "Kardex",
   productLabel: "Producto",
@@ -910,6 +1035,8 @@ export const kardexMessages = {
         return referenceNumber === null
           ? "Recepción de mercancía"
           : `Recepción · ${referenceNumber}`;
+      case "INVOICE":
+        return referenceNumber === null ? "Factura" : `Factura · ${referenceNumber}`;
     }
   },
   pager: (from: number, to: number, total: number) => `${from}–${to} de ${total} movimientos`,

@@ -1,14 +1,21 @@
 // The only public API of the sales module (ADR-001): other code imports from here, never from
 // domain/, application/, infrastructure/ or http/.
 import { parseCalendarDate, todayCaracas } from "@cuadre/shared-kernel";
+import { OpenAPIHono } from "@hono/zod-openapi";
 import type { Db, DbTransaction } from "../../db/client.ts";
+import { openApiOptions } from "../../http/api-error.ts";
 import type { CatalogModule } from "../catalog/index.ts";
 import type { ExchangeRatesModule } from "../exchange-rates/index.ts";
+import type { InventoryModule } from "../inventory/index.ts";
 import type { PartnersModule } from "../partners/index.ts";
+import type { InvoiceDeps } from "./application/invoice-repository.ts";
 import type { IssueSalesOrderExchangeRates } from "./application/issue-sales-order.ts";
 import type { SalesLookups } from "./application/sales-order-repository.ts";
+import { createInvoiceRoutes } from "./http/invoices.routes.ts";
 import { createSalesOrderRoutes } from "./http/sales-orders.routes.ts";
+import { createDrizzleInvoiceRepository } from "./infrastructure/drizzle-invoice-repository.ts";
 import { createDrizzleSalesOrderRepository } from "./infrastructure/drizzle-sales-order-repository.ts";
+import { seedInvoices } from "./infrastructure/seed-invoices.ts";
 import { seedSalesOrders } from "./infrastructure/seed-sales-orders.ts";
 
 export function createSalesModule({
@@ -16,15 +23,19 @@ export function createSalesModule({
   partners,
   catalog,
   exchangeRates,
+  inventory,
   today = todayCaracas,
 }: {
   db: Db;
   partners: PartnersModule;
   catalog: CatalogModule;
   exchangeRates: ExchangeRatesModule;
+  inventory: Pick<InventoryModule, "recordOutboundMovements">;
   today?: () => string;
 }) {
-  const repository = createDrizzleSalesOrderRepository(db);
+  const orderRepository = createDrizzleSalesOrderRepository(db);
+  const invoiceRepository = createDrizzleInvoiceRepository(db);
+
   const lookups: SalesLookups = {
     findCustomerById: (id) => partners.findCustomerById(id),
     findCustomersByIds: (ids) => partners.findCustomersByIds(ids),
@@ -34,27 +45,65 @@ export function createSalesModule({
     lookupAndFreezeForDate: (date: string, tx: DbTransaction) =>
       exchangeRates.lookupAndFreezeForDate(date, tx),
   };
+  const invoiceDeps: InvoiceDeps = {
+    repository: invoiceRepository,
+    orders: orderRepository,
+    lookups,
+  };
   const resolvedToday = () => {
     const parsed = parseCalendarDate(today());
     if (!parsed.ok) throw new Error(`Invalid today() date: ${today()}`);
     return parsed.value;
   };
 
+  const routes = new OpenAPIHono(openApiOptions);
+  routes.route(
+    "/",
+    createSalesOrderRoutes(
+      db,
+      orderRepository,
+      lookups,
+      exchangeRatesPort,
+      resolvedToday,
+      invoiceRepository,
+    ),
+  );
+  routes.route(
+    "/",
+    createInvoiceRoutes(db, invoiceDeps, exchangeRatesPort, inventory, resolvedToday),
+  );
+
   return {
     /** Mounted by the app under `/api`. */
-    routes: createSalesOrderRoutes(db, repository, lookups, exchangeRatesPort, resolvedToday),
-    /** Loads realistic demo sales orders; safe to run again. */
-    seed: () =>
-      seedSalesOrders(
+    routes,
+    /** Read-only invoice number lookup for the inventory kardex (ADR-001). */
+    findInvoiceNumbersByIds: (ids: readonly string[]) =>
+      invoiceRepository.findInvoiceNumbersByIds(ids),
+    /** Loads realistic demo sales orders and invoices; safe to run again. */
+    seed: async () => {
+      const currentToday = resolvedToday();
+      const salesOrders = await seedSalesOrders(
         db,
-        repository,
+        orderRepository,
         lookups,
         exchangeRatesPort,
         {
           listCustomers: () => partners.listAllCustomers(),
           listProducts: () => catalog.listAllProducts(),
         },
-        resolvedToday(),
-      ),
+        currentToday,
+      );
+      const invoices = await seedInvoices(
+        {
+          ...invoiceDeps,
+          db,
+          exchangeRates: exchangeRatesPort,
+          inventory,
+          orderRepository,
+        },
+        currentToday,
+      );
+      return { salesOrders, invoices };
+    },
   };
 }

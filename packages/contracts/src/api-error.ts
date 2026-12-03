@@ -14,6 +14,9 @@ export const API_ERROR_CODES = [
   "DOCUMENT_NOT_DRAFT",
   "GOODS_RECEIPT_ALREADY_EXISTS",
   "PURCHASE_ORDER_NOT_ISSUED",
+  "INSUFFICIENT_STOCK",
+  "SALES_ORDER_NOT_ISSUED",
+  "INVOICE_ALREADY_EXISTS",
   "NOT_FOUND",
   /** No valid session (none, expired or signed out). The web goes to Login; never shown. */
   "UNAUTHORIZED",
@@ -33,7 +36,7 @@ export const ApiError = z.object({
   code: ApiErrorCode,
   /** `VALIDATION_ERROR` only. */
   issues: z.array(FieldIssue).optional(),
-  /** `SKU_ALREADY_EXISTS` only: the code as stored (normalised), so clients show it as is. */
+  /** `SKU_ALREADY_EXISTS` (normalised) and optionally `INSUFFICIENT_STOCK` (short product's SKU). */
   sku: z.string().optional(),
   /** `RIF_ALREADY_EXISTS` and `PARTNER_ALREADY_EXISTS`: the RIF as stored (normalised), so clients show it as is. */
   rif: z.string().optional(),

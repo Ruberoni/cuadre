@@ -23,6 +23,18 @@ export type RecordInboundMovementsError =
 
 export type RecordInboundMovementsResult = Result<true, RecordInboundMovementsError>;
 
+export type OutboundMovementInput = {
+  readonly productId: string;
+  readonly quantity: Quantity;
+  readonly referenceType: "INVOICE";
+  readonly referenceId: string;
+  readonly documentDate: string;
+};
+
+export type RecordOutboundMovementsResult =
+  | { readonly ok: true; readonly value: true }
+  | { readonly ok: false; readonly error: "INSUFFICIENT_STOCK"; readonly productId: string };
+
 export type StockMovementRow = {
   readonly productId: string;
   readonly direction: "INBOUND" | "OUTBOUND";
@@ -46,6 +58,7 @@ export type KardexLookups = {
   findGoodsReceiptInvoiceNumbersByIds?(
     ids: readonly string[],
   ): Promise<ReadonlyMap<string, string>>;
+  findInvoiceNumbersByIds?(ids: readonly string[]): Promise<ReadonlyMap<string, string>>;
 };
 
 export type InventoryRepository = {

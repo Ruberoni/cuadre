@@ -66,15 +66,27 @@ export async function getKardexUseCase(
   const goodsReceiptIds = pageEntries
     .filter((entry) => entry.referenceType === "GOODS_RECEIPT")
     .map((entry) => entry.referenceId);
-  const invoiceNumbers =
+  const invoiceIds = pageEntries
+    .filter((entry) => entry.referenceType === "INVOICE")
+    .map((entry) => entry.referenceId);
+
+  const [goodsReceiptNumbers, invoiceNumbers] = await Promise.all([
     goodsReceiptIds.length > 0 && lookups.findGoodsReceiptInvoiceNumbersByIds !== undefined
-      ? await lookups.findGoodsReceiptInvoiceNumbersByIds(goodsReceiptIds)
-      : new Map<string, string>();
+      ? lookups.findGoodsReceiptInvoiceNumbersByIds(goodsReceiptIds)
+      : Promise.resolve(new Map<string, string>()),
+    invoiceIds.length > 0 && lookups.findInvoiceNumbersByIds !== undefined
+      ? lookups.findInvoiceNumbersByIds(invoiceIds)
+      : Promise.resolve(new Map<string, string>()),
+  ]);
 
   const items: KardexViewEntry[] = pageEntries.map((entry) => {
-    if (entry.referenceType !== "GOODS_RECEIPT") {
+    if (entry.referenceType !== "GOODS_RECEIPT" && entry.referenceType !== "INVOICE") {
       throw new Error(`Unsupported stock movement reference type: ${entry.referenceType}`);
     }
+    const referenceNumber =
+      entry.referenceType === "GOODS_RECEIPT"
+        ? (goodsReceiptNumbers.get(entry.referenceId) ?? null)
+        : (invoiceNumbers.get(entry.referenceId) ?? null);
     return {
       id: entry.id,
       documentDate: entry.documentDate,
@@ -85,7 +97,7 @@ export async function getKardexUseCase(
       onHandAfter: scaledQuantityToString(entry.onHandAfterScaled),
       referenceType: entry.referenceType,
       referenceId: entry.referenceId,
-      referenceNumber: invoiceNumbers.get(entry.referenceId) ?? null,
+      referenceNumber,
     };
   });
 

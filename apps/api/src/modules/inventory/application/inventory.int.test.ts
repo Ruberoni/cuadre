@@ -4,7 +4,9 @@ import { resetDatabase } from "../../../../test/reset-database.ts";
 import { testDatabaseUrl } from "../../../../test/test-database.ts";
 import { createDb } from "../../../db/client.ts";
 import { createInventoryModule, type InboundMovementInput } from "../index.ts";
+import { createDrizzleInventoryRepository } from "../infrastructure/drizzle-inventory-repository.ts";
 import { stockMovementsTable } from "../infrastructure/inventory.table.ts";
+import { getKardexUseCase } from "./get-kardex.ts";
 
 const { db, close } = createDb(testDatabaseUrl());
 const inventory = createInventoryModule({ db });
@@ -115,5 +117,119 @@ describe("inventory.recordInboundMovements", () => {
 
     expect((await inventory.getStockBalance(HARINA)).totalValueUsd.minorUnits).toBe(200);
     expect((await inventory.getStockBalance(ATUN)).onHandScaled).toBe(2000n);
+  });
+});
+
+describe("inventory.recordOutboundMovements & getKardex", () => {
+  const INVOICE_1 = "44444444-4444-4444-8444-444444444441";
+  const INVOICE_2 = "44444444-4444-4444-8444-444444444442";
+
+  it("accumulates duplicate product lines and writes OUTBOUND movements", async () => {
+    await record(line(HARINA, "10", 500));
+
+    const out = await db.transaction((tx) =>
+      inventory.recordOutboundMovements(
+        [
+          {
+            productId: HARINA,
+            quantity: qty("3"),
+            referenceType: "INVOICE",
+            referenceId: INVOICE_1,
+            documentDate: "2026-11-25",
+          },
+          {
+            productId: HARINA,
+            quantity: qty("2"),
+            referenceType: "INVOICE",
+            referenceId: INVOICE_1,
+            documentDate: "2026-11-25",
+          },
+        ],
+        tx,
+      ),
+    );
+
+    expect(out).toEqual({ ok: true, value: true });
+    const balance = await inventory.getStockBalance(HARINA);
+    expect(balance.onHandScaled).toBe(5000n);
+    expect(balance.totalValueUsd.minorUnits).toBe(2500);
+
+    const movements = await db.select().from(stockMovementsTable);
+    expect(movements.filter((m) => m.direction === "OUTBOUND")).toHaveLength(2);
+  });
+
+  it("returns INSUFFICIENT_STOCK without writing when cumulative lines exceed on-hand", async () => {
+    await record(line(HARINA, "5", 500));
+
+    const out = await db.transaction((tx) =>
+      inventory.recordOutboundMovements(
+        [
+          {
+            productId: HARINA,
+            quantity: qty("3"),
+            referenceType: "INVOICE",
+            referenceId: INVOICE_2,
+            documentDate: "2026-11-25",
+          },
+          {
+            productId: HARINA,
+            quantity: qty("3"),
+            referenceType: "INVOICE",
+            referenceId: INVOICE_2,
+            documentDate: "2026-11-25",
+          },
+        ],
+        tx,
+      ),
+    );
+
+    expect(out).toEqual({ ok: false, error: "INSUFFICIENT_STOCK", productId: HARINA });
+    expect((await inventory.getStockBalance(HARINA)).onHandScaled).toBe(5000n);
+    const movements = await db.select().from(stockMovementsTable);
+    expect(movements.filter((m) => m.direction === "OUTBOUND")).toHaveLength(0);
+  });
+
+  it("resolves INVOICE reference numbers in getKardexUseCase", async () => {
+    await record(line(HARINA, "10", 500));
+    await db.transaction((tx) =>
+      inventory.recordOutboundMovements(
+        [
+          {
+            productId: HARINA,
+            quantity: qty("4"),
+            referenceType: "INVOICE",
+            referenceId: INVOICE_1,
+            documentDate: "2026-11-25",
+          },
+        ],
+        tx,
+      ),
+    );
+
+    const repository = createDrizzleInventoryRepository(db);
+    const kardex = await getKardexUseCase(
+      repository,
+      {
+        findProductById: async (id) =>
+          id === HARINA
+            ? { id: HARINA, sku: "HAR-PAN-1K", name: "Harina", unitOfMeasure: "UNIT" }
+            : null,
+        findGoodsReceiptInvoiceNumbersByIds: async () => new Map([[RECEIPT, "F-001"]]),
+        findInvoiceNumbersByIds: async () => new Map([[INVOICE_1, "00000001"]]),
+      },
+      { productId: HARINA, page: 1 },
+    );
+
+    expect(kardex.ok).toBe(true);
+    if (!kardex.ok) return;
+    expect(kardex.value.items).toHaveLength(2);
+    expect(kardex.value.items[1]).toMatchObject({
+      direction: "OUTBOUND",
+      quantity: "4",
+      referenceType: "INVOICE",
+      referenceId: INVOICE_1,
+      referenceNumber: "00000001",
+      onHandAfter: "6",
+    });
   });
 });

@@ -1,15 +1,15 @@
 # AGENTS.md — `inventory` module
 
-Stock of each product: on-hand quantity and total stock value in USD, plus the stock ledger (kardex). Inbound writes arrive from goods receipts; outbound writes and `INSUFFICIENT_STOCK` enforcement on issue arrive with the sales slice. Root rules in [`/AGENTS.md`](../../../../../AGENTS.md) apply; this file only adds what is local.
+Stock of each product: on-hand quantity and total stock value in USD, plus the stock ledger (kardex). Inbound writes arrive from goods receipts; outbound writes and `INSUFFICIENT_STOCK` enforcement arrive from invoices. Root rules in [`/AGENTS.md`](../../../../../AGENTS.md) apply; this file only adds what is local.
 
 ## Layout
 
 ```
-domain/           pure rules, no I/O: StockBalance, computeInboundCostUsd, computeUnitCostUsd, applyInboundMovement, buildStockLedger, deriveAverageCostUsd (exact fraction), deriveRoundedAverageCostUsd
-application/      recordInboundMovementsUseCase, getKardexUseCase + the repository and lookup ports
+domain/           pure rules, no I/O: StockBalance, computeInboundCostUsd, computeUnitCostUsd, applyInboundMovement, applyOutboundMovement, buildStockLedger, deriveAverageCostUsd (exact fraction), deriveRoundedAverageCostUsd
+application/      recordInboundMovementsUseCase, recordOutboundMovementsUseCase, getKardexUseCase + the repository and lookup ports
 infrastructure/   inventory.table.ts (Drizzle, schema `inventory`), Drizzle repository
 http/             Hono/OpenAPI routes (`GET /inventory/on-hand`, `GET /kardex/:productId`) + exhaustive error-to-status map
-index.ts          the ONLY public API: createInventoryModule({ db }) -> { onHandRoutes, recordInboundMovements, getStockBalance, getOnHandByProductIds, createRoutes }
+index.ts          the ONLY public API: createInventoryModule({ db }) -> { onHandRoutes, recordInboundMovements, recordOutboundMovements, getStockBalance, getOnHandByProductIds, createRoutes }
 ```
 ## Local rules
 

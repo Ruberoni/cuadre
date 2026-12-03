@@ -1,3 +1,4 @@
+import type { SalesOrderInvoiceRef } from "@cuadre/contracts";
 import type { DocumentTotals, Money, Rate, Result } from "@cuadre/shared-kernel";
 import type { DbExecutor, DbTransaction } from "../../../db/client.ts";
 import {
@@ -20,12 +21,14 @@ export type EnrichedSalesOrder = {
   readonly productsById: ReadonlyMap<string, SalesOrderProductRef>;
   readonly totals: DocumentTotals;
   readonly vesTotalEquivalent: Money | null;
+  readonly invoice: SalesOrderInvoiceRef | null;
 };
 
 export function enrichSalesOrder(
   order: StoredSalesOrder,
   customer: SalesOrderCustomerRef,
   productsById: ReadonlyMap<string, SalesOrderProductRef>,
+  invoice: SalesOrderInvoiceRef | null = null,
 ): EnrichedSalesOrder {
   const totals = calculateSalesOrderTotals(order, productsById);
   return {
@@ -34,6 +37,7 @@ export function enrichSalesOrder(
     productsById,
     totals,
     vesTotalEquivalent: calculateSalesOrderVesEquivalent(order, totals.total),
+    invoice,
   };
 }
 

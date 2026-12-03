@@ -1,21 +1,22 @@
 # AGENTS.md — `sales` module
 
-Sales orders (`SalesOrder`) in `Draft` and `Issued` status: create, edit, delete, get, list, and issue (`/sales-orders`, `/sales-orders/{id}/issue`). Follows the `purchasing` module layout. Root rules in [`/AGENTS.md`](../../../../../AGENTS.md) apply; this file only adds what is local.
+Sales orders (`SalesOrder`) and invoices (`Invoice`) in `Draft` and `Issued` status (`/sales-orders`, `/sales-orders/{id}/issue`, `/invoices`, `/invoices/{id}/issue`). Follows the `purchasing` module layout. Root rules in [`/AGENTS.md`](../../../../../AGENTS.md) apply; this file only adds what is local.
 
 ## Layout
 
 ```
-domain/           pure rules, no I/O: sales-order.ts (uses @cuadre/shared-kernel)
+domain/           pure rules, no I/O: sales-order.ts, invoice.ts (use @cuadre/shared-kernel)
 application/      one use case per file (create, update, delete, get, list, issue) + repository ports
-infrastructure/   sales-orders.table.ts (Drizzle, schema `sales`), Drizzle repository, idempotent demo seeds
-http/             Hono/OpenAPI routes (`/sales-orders`, `/sales-orders/{id}/issue`), DTO mappers, exhaustive error-to-status maps
-index.ts          the ONLY public API: createSalesModule({ db, partners, catalog, exchangeRates, today }) -> { routes, seed }
+infrastructure/   sales-orders.table.ts, invoices.table.ts (Drizzle, schema `sales`), Drizzle repositories, idempotent demo seeds
+http/             Hono/OpenAPI routes (`/sales-orders`, `/invoices`), DTO mappers, exhaustive error-to-status maps
+index.ts          the ONLY public API: createSalesModule({ db, partners, catalog, exchangeRates, inventory, today }) -> { routes, findInvoiceNumbersByIds, seed }
 ```
 
 ## Local rules
 
-- **Cross-module lookups (ADR-001, ADR-008):** never query `partners`, `catalog`, or `exchange_rates` tables directly. Customer validation/enrichment goes through `partners.findCustomerById` / `partners.findCustomersByIds`; product validation/enrichment goes through `catalog.findProductsByIds`; BCV rate lookup and freezing goes through `exchangeRates.lookupAndFreezeForDate` inside the `issueDocument` transaction.
-- **Currency & money (ADR-005 as amended 2026-11-17):** sales orders are always priced in USD (the currency is chosen later on the invoice). Line unit prices must be `USD` (`CURRENCY_MISMATCH`) and strictly positive (`NOT_POSITIVE`). Quantities follow `UNIT_ALLOWS_DECIMALS` (`QUANTITY_NOT_WHOLE` / `QUANTITY_TOO_PRECISE`). Line subtotals and IVA per rate are computed via `computeDocumentTotals` (IVA on taxable base of each rate, never per line).
-- **Document lifecycle (ADR-013):** `Draft` is editable and deletable with no side effects, may have 0 lines, and does **not** check stock (`frozenRate` is `null`). Issuing (`POST /sales-orders/{id}/issue`) uses `issueDocument` with `FOR UPDATE` row locking: requires at least one line (`EMPTY_DOCUMENT`), `DocumentDate <= today` (`DOCUMENT_DATE_IN_FUTURE`), and a BCV rate on or before `DocumentDate` (`MISSING_EXCHANGE_RATE`), freezes that rate, computes `vesTotalEquivalent`, and transitions to `Issued` without moving stock (stock moves when the invoice is issued). `DocumentDate` defaults to today, may be in the past, never in the future (`DOCUMENT_DATE_IN_FUTURE`). Non-draft documents reject edits, deletes, and re-issuing with `DOCUMENT_NOT_DRAFT` (409).
-- **Line-level validation issues:** `FieldIssue.field` uses `lines.<index>.productId`, `lines.<index>.quantity`, and `lines.<index>.unitPrice`.
-- **Roles (`PLAN → Roles`):** `admin` and `sales` read and write; `warehouse` reads; `purchasing` gets 403 on every route.
+- **Cross-module lookups (ADR-001, ADR-008):** never query `partners`, `catalog`, `exchange_rates`, or `inventory` tables directly. Customer validation/enrichment goes through `partners.findCustomerById` / `partners.findCustomersByIds`; product validation/enrichment goes through `catalog.findProductsByIds`; BCV rate lookup and freezing goes through `exchangeRates.lookupAndFreezeForDate` inside the `issueDocument` transaction; outbound stock deduction goes through `inventory.recordOutboundMovements` inside the `issueInvoice` transaction.
+- **Sales orders (ADR-005 as amended 2026-11-17):** always priced in USD. Line unit prices must be `USD` (`CURRENCY_MISMATCH`) and strictly positive (`NOT_POSITIVE`). Issuing freezes the rate and transitions to `Issued` without moving stock.
+- **Invoices (ADR-005, ADR-006, ADR-007, ADR-013):** 1:1 with an `Issued` `SalesOrder` (`SALES_ORDER_NOT_ISSUED`, `INVOICE_ALREADY_EXISTS`). `DocumentCurrency` is `USD` or `VES`. USD invoices compute `vesTotalEquivalent` on totals at the frozen rate; VES invoices convert each line's USD unit price at the frozen rate before multiplying by quantity. Invoices never carry IGTF. Issuing in one transaction: freezes rate, deducts stock (`INSUFFICIENT_STOCK` aborts tx without consuming a number), assigns gapless sequential `invoice_number` (formatted 8-digit `00000001`), snapshots `customer_legal_name` and `customer_rif`, and opens `outstanding_balance_minor`.
+- **Roles (`PLAN → Roles`):**
+  - Sales orders: `admin` and `sales` read and write; `warehouse` reads; `purchasing` gets 403.
+  - Invoices: `admin` and `sales` read and write; `purchasing` and `warehouse` get 403 on every route.
