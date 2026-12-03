@@ -69,11 +69,19 @@ const InvoiceCustomer = z.object({
   name: z.string(),
 });
 
+export const BusinessInfo = z.object({
+  name: z.string(),
+  rif: z.string(),
+  address: z.string(),
+});
+export type BusinessInfo = z.infer<typeof BusinessInfo>;
+
 /** Invoices never carry IGTF (ADR-006). */
 export const Invoice = z.object({
   id: z.uuid(),
   /** 8-digit zero-padded sequential number (`00000001`) once issued; `null` while Draft. */
   invoiceNumber: z.string().nullable(),
+  business: BusinessInfo,
   salesOrder: InvoiceSalesOrderRef,
   customer: InvoiceCustomer,
   currency: CurrencySchema,

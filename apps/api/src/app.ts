@@ -1,3 +1,4 @@
+import type { BusinessInfo } from "@cuadre/contracts";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import type { Auth } from "./auth/auth.ts";
 import { requireSession } from "./auth/require-session.ts";
@@ -12,7 +13,17 @@ import { createPartnersModule } from "./modules/partners/index.ts";
 import { createPurchasingModule } from "./modules/purchasing/index.ts";
 import { createSalesModule } from "./modules/sales/index.ts";
 
-export function createApp({ db, auth, today }: { db: Db; auth: Auth; today?: () => string }) {
+export function createApp({
+  db,
+  auth,
+  business,
+  today,
+}: {
+  db: Db;
+  auth: Auth;
+  business: BusinessInfo;
+  today?: () => string;
+}) {
   const app = new OpenAPIHono(openApiOptions);
   useErrorHandlers(app);
 
@@ -54,6 +65,7 @@ export function createApp({ db, auth, today }: { db: Db; auth: Auth; today?: () 
     catalog,
     exchangeRates,
     inventory,
+    business,
     ...(today === undefined ? {} : { today }),
   });
   const inventoryRoutes = inventory.createRoutes({

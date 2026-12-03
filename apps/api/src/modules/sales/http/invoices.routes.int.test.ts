@@ -4,6 +4,7 @@ import { resetDatabase } from "../../../../test/reset-database.ts";
 import { expectAllowedRoles, type Sessions, signInAll } from "../../../../test/roles.ts";
 import { createTestApp } from "../../../../test/sign-in.ts";
 import { testDatabaseUrl } from "../../../../test/test-database.ts";
+import { DEV_BUSINESS_ADDRESS, DEV_BUSINESS_NAME, DEV_BUSINESS_RIF } from "../../../config.ts";
 import { createDb } from "../../../db/client.ts";
 
 const { db, close } = createDb(testDatabaseUrl());
@@ -199,6 +200,21 @@ describe("invoices HTTP routes", () => {
     const issuedBody = (await issuedRes.json()) as Record<string, unknown>;
     expect(issuedBody.invoiceNumber).toBe("00000001");
     expect("igtf" in issuedBody).toBe(false);
+    expect(issuedBody.business).toEqual({
+      name: DEV_BUSINESS_NAME,
+      rif: DEV_BUSINESS_RIF,
+      address: DEV_BUSINESS_ADDRESS,
+    });
+
+    const getIssued = await testApp.app.request(`/api/invoices/${inv1.id}`, {
+      headers: sessions.sales,
+    });
+    expect(getIssued.status).toBe(200);
+    expect(((await getIssued.json()) as { business: unknown }).business).toEqual({
+      name: DEV_BUSINESS_NAME,
+      rif: DEV_BUSINESS_RIF,
+      address: DEV_BUSINESS_ADDRESS,
+    });
 
     // Second issue, PUT, DELETE on issued invoice -> 409 DOCUMENT_NOT_DRAFT
     const reIssue = await testApp.app.request(`/api/invoices/${inv1.id}/issue`, {
