@@ -195,6 +195,9 @@ export function calculateReceiptSettlement({
 > {
   const appliedResult = convert(amount, invoiceCurrency, frozenRate);
   if (!appliedResult.ok) return appliedResult;
+  if (appliedResult.value.minorUnits <= 0) {
+    return err("AMOUNT_OUT_OF_RANGE");
+  }
 
   const appliedIgtfRatePercent = amount.currency === "USD" ? igtfRatePercent : 0;
   const igtfResult =

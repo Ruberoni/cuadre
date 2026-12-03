@@ -270,6 +270,8 @@ export function ReceiptEditor({
         applyApiFailure(result.error, receiptsMessages.errors.saveFailed);
         return;
       }
+      setAmountText(formatAmount(result.value.amount.minorUnits));
+      setDocumentDate(formatDate(result.value.documentDate));
       announce(receiptsMessages.saved, { persistAcrossNextNavigation: false });
     }
   }

@@ -214,6 +214,16 @@ describe("receipt domain", () => {
       });
       expect(newBalance).toEqual({ ok: false, error: "RECEIPT_EXCEEDS_BALANCE" });
     });
+
+    it("rejects tiny VES receipt that rounds down to 0 applied minor units in USD", () => {
+      const settlement = calculateReceiptSettlement({
+        amount: mustMoney(1, "VES"),
+        invoiceCurrency: "USD",
+        frozenRate: mustRate("36.51230000"),
+        igtfRatePercent: 3,
+      });
+      expect(settlement).toEqual({ ok: false, error: "AMOUNT_OUT_OF_RANGE" });
+    });
   });
 
   describe("validateReceiptIssuePreconditions", () => {
