@@ -63,7 +63,9 @@ async function seedIssuedInvoice(options: {
     } else {
       const listRes = await testApp.app.request("/api/customers", { headers: sessions.admin });
       const list = (await listRes.json()) as { items: { id: string }[] };
-      customerId = list.items[0]!.id;
+      const first = list.items[0];
+      if (!first) throw new Error("missing customer");
+      customerId = first.id;
     }
   }
 
@@ -78,7 +80,9 @@ async function seedIssuedInvoice(options: {
   } else {
     const listRes = await testApp.app.request("/api/suppliers", { headers: sessions.admin });
     const list = (await listRes.json()) as { items: { id: string }[] };
-    supplierId = list.items[0]!.id;
+    const first = list.items[0];
+    if (!first) throw new Error("missing supplier");
+    supplierId = first.id;
   }
 
   const productRes = await testApp.app.request("/api/products", {
@@ -112,6 +116,8 @@ async function seedIssuedInvoice(options: {
     }),
   });
   const po = (await poRes.json()) as { id: string; lines: { id: string }[] };
+  const poLine0 = po.lines[0];
+  if (!poLine0) throw new Error("missing po line");
   await testApp.app.request(`/api/purchase-orders/${po.id}/issue`, {
     method: "POST",
     headers: sessions.admin,
@@ -127,7 +133,7 @@ async function seedIssuedInvoice(options: {
       controlNumber: `00-${suffix}`,
       lines: [
         {
-          purchaseOrderLineId: po.lines[0]!.id,
+          purchaseOrderLineId: poLine0.id,
           quantity: "10",
           unitCost: { minorUnits: 100, currency: "USD" },
         },
@@ -254,8 +260,11 @@ describe("billing receipts HTTP routes", () => {
 
     const listRes = await testApp.app.request("/api/receipts", { headers: sessions.admin });
     const list = (await listRes.json()) as { items: { id: string }[] };
-    const receipt1Id = list.items[0]!.id;
-    const receipt2Id = list.items[1]!.id;
+    const r0 = list.items[0];
+    const r1 = list.items[1];
+    if (!r0 || !r1) throw new Error("missing seeded receipts");
+    const receipt1Id = r0.id;
+    const receipt2Id = r1.id;
 
     await expectAllowedRoles(
       testApp,

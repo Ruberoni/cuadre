@@ -1,6 +1,5 @@
 import {
   type CreateReceiptRequest,
-  type FieldIssue,
   RECEIPT_ROLES,
   type Receipt,
   type UpdateReceiptRequest,

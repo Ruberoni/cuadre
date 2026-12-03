@@ -61,6 +61,8 @@ async function seedReceiptFixture(
     },
   });
   const po = (await poRes.json()) as { id: string; lines: { id: string }[] };
+  const poLine0 = po.lines[0];
+  if (!poLine0) throw new Error("missing po line");
   await page.request.post(`/api/purchase-orders/${po.id}/issue`, { headers });
 
   const grRes = await page.request.post("/api/goods-receipts", {
@@ -72,7 +74,7 @@ async function seedReceiptFixture(
       controlNumber: "00-0001",
       lines: [
         {
-          purchaseOrderLineId: po.lines[0]!.id,
+          purchaseOrderLineId: poLine0.id,
           quantity: "10",
           unitCost: { minorUnits: 100, currency: "USD" },
         },
