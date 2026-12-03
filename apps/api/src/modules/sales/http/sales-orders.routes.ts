@@ -12,6 +12,7 @@ import {
 import { type CalendarDate, quantityToString, rateToString } from "@cuadre/shared-kernel";
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { allowRoles } from "../../../auth/roles.ts";
+import type { Db } from "../../../db/client.ts";
 import {
   errorBody,
   forbiddenResponse,
@@ -22,6 +23,10 @@ import { toDocumentTotalsDto } from "../../../http/document-totals-dto.ts";
 import { createSalesOrderUseCase } from "../application/create-sales-order.ts";
 import { deleteSalesOrderUseCase } from "../application/delete-sales-order.ts";
 import { getSalesOrderUseCase } from "../application/get-sales-order.ts";
+import {
+  type IssueSalesOrderExchangeRates,
+  issueSalesOrderUseCase,
+} from "../application/issue-sales-order.ts";
 import { listSalesOrdersUseCase } from "../application/list-sales-orders.ts";
 import type {
   EnrichedSalesOrder,
@@ -33,6 +38,7 @@ import {
   CREATE_SALES_ORDER_ERROR_STATUS,
   DELETE_SALES_ORDER_ERROR_STATUS,
   GET_SALES_ORDER_ERROR_STATUS,
+  ISSUE_SALES_ORDER_ERROR_STATUS,
   UPDATE_SALES_ORDER_ERROR_STATUS,
 } from "./error-status.ts";
 
@@ -70,6 +76,13 @@ function toSalesOrderDto(enriched: EnrichedSalesOrder): SalesOrder {
       };
     }),
     totals: toTotalsDto(enriched),
+    vesTotalEquivalent:
+      enriched.vesTotalEquivalent === null
+        ? null
+        : {
+            minorUnits: enriched.vesTotalEquivalent.minorUnits,
+            currency: enriched.vesTotalEquivalent.currency,
+          },
   };
 }
 
@@ -86,6 +99,13 @@ function toSalesOrderSummaryDto(enriched: EnrichedSalesOrder): SalesOrderSummary
     frozenRate: enriched.order.frozenRate === null ? null : rateToString(enriched.order.frozenRate),
     lineCount: enriched.order.lines.length,
     totals: toTotalsDto(enriched),
+    vesTotalEquivalent:
+      enriched.vesTotalEquivalent === null
+        ? null
+        : {
+            minorUnits: enriched.vesTotalEquivalent.minorUnits,
+            currency: enriched.vesTotalEquivalent.currency,
+          },
   };
 }
 
@@ -209,9 +229,40 @@ const deleteSalesOrderRoute = createRoute({
   },
 });
 
+const issueSalesOrderRoute = createRoute({
+  method: "post",
+  path: "/sales-orders/{id}/issue",
+  tags: ["Sales"],
+  middleware: [allowRoles(SALES_ORDER_ROLES.write)] as const,
+  request: { params: SalesOrderIdParam },
+  responses: {
+    200: {
+      description: "Sales order issued and exchange rate frozen.",
+      content: { "application/json": { schema: SalesOrder } },
+    },
+    400: {
+      description: "Document date is in the future or VES equivalent is out of range.",
+      content: { "application/json": { schema: ApiError } },
+    },
+    404: {
+      description: "Sales order not found.",
+      content: { "application/json": { schema: ApiError } },
+    },
+    409: {
+      description:
+        "Sales order cannot be issued (`DOCUMENT_NOT_DRAFT`, `EMPTY_DOCUMENT`, or `MISSING_EXCHANGE_RATE`).",
+      content: { "application/json": { schema: ApiError } },
+    },
+    ...unauthorizedResponse,
+    ...forbiddenResponse,
+  },
+});
+
 export function createSalesOrderRoutes(
+  db: Db,
   repository: SalesOrderRepository,
   lookups: SalesLookups,
+  exchangeRates: IssueSalesOrderExchangeRates,
   today: () => CalendarDate,
 ): OpenAPIHono {
   const routes = new OpenAPIHono(openApiOptions);
@@ -274,6 +325,31 @@ export function createSalesOrderRoutes(
       return c.json(errorBody(result.error), DELETE_SALES_ORDER_ERROR_STATUS[result.error]);
     }
     return c.body(null, 204);
+  });
+
+  routes.openapi(issueSalesOrderRoute, async (c) => {
+    const { id } = c.req.valid("param");
+    const result = await issueSalesOrderUseCase(
+      { db, repository, lookups, exchangeRates },
+      id,
+      today(),
+    );
+    if (!result.ok) {
+      if (result.error === "VALIDATION_ERROR") {
+        return c.json(
+          errorBody(result.error, { issues: result.issues }),
+          ISSUE_SALES_ORDER_ERROR_STATUS[result.error],
+        );
+      }
+      if (result.error === "MISSING_EXCHANGE_RATE") {
+        return c.json(
+          errorBody(result.error, { date: result.date }),
+          ISSUE_SALES_ORDER_ERROR_STATUS[result.error],
+        );
+      }
+      return c.json(errorBody(result.error), ISSUE_SALES_ORDER_ERROR_STATUS[result.error]);
+    }
+    return c.json(toSalesOrderDto(result.value), 200);
   });
 
   return routes;

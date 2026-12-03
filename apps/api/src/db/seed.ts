@@ -44,6 +44,7 @@ export async function runSeed(
       db,
       partners: partnersModule,
       catalog,
+      exchangeRates: exchangeRatesModule,
     });
 
     const products = usersOnly ? 0 : await catalog.seed();

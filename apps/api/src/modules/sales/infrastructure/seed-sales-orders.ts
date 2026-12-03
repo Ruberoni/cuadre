@@ -1,5 +1,10 @@
 import { addDays, type CalendarDate } from "@cuadre/shared-kernel";
+import type { Db } from "../../../db/client.ts";
 import { createSalesOrderUseCase } from "../application/create-sales-order.ts";
+import {
+  type IssueSalesOrderExchangeRates,
+  issueSalesOrderUseCase,
+} from "../application/issue-sales-order.ts";
 import type { SalesLookups, SalesOrderRepository } from "../application/sales-order-repository.ts";
 
 export type SeedSalesSources = {
@@ -10,12 +15,14 @@ export type SeedSalesSources = {
 };
 
 /**
- * Seeds 2 realistic demo draft sales orders through the real use case.
- * Idempotent: skips if any sales orders already exist.
+ * Seeds 2 realistic demo draft sales orders and 1 issued sales order (with frozen BCV rate)
+ * through the real use cases. Idempotent: skips if any sales orders already exist.
  */
 export async function seedSalesOrders(
+  db: Db,
   repository: SalesOrderRepository,
   lookups: SalesLookups,
+  exchangeRates: IssueSalesOrderExchangeRates,
   sources: SeedSalesSources,
   today: CalendarDate,
 ): Promise<number> {
@@ -76,6 +83,41 @@ export async function seedSalesOrders(
     }
     created += 1;
   }
+
+  // Seed 1 issued sales order dated 2 days ago so its rate freezes without locking today's rate.
+  const issuedDraft = await createSalesOrderUseCase(
+    repository,
+    lookups,
+    {
+      customerId: esquinaId,
+      documentDate: addDays(today, -2),
+      lines: [
+        {
+          productId: harina.id,
+          quantity: "20",
+          unitPrice: { minorUnits: harina.salePrice.minorUnits, currency: "USD" },
+        },
+        {
+          productId: atun.id,
+          quantity: "10",
+          unitPrice: { minorUnits: atun.salePrice.minorUnits, currency: "USD" },
+        },
+      ],
+    },
+    today,
+  );
+  if (!issuedDraft.ok) {
+    throw new Error(`Demo issued sales order failed validation: ${JSON.stringify(issuedDraft)}`);
+  }
+  const issued = await issueSalesOrderUseCase(
+    { db, repository, lookups, exchangeRates },
+    issuedDraft.value.order.id,
+    today,
+  );
+  if (!issued.ok) {
+    throw new Error(`Demo sales order failed issue: ${JSON.stringify(issued)}`);
+  }
+  created += 1;
 
   return created;
 }

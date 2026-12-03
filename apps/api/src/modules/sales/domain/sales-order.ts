@@ -8,9 +8,11 @@ import {
   type CalendarDate,
   compareCalendarDates,
   computeDocumentTotals,
+  computeVesEquivalent,
   type DocumentTotals,
   err,
   type FieldIssue,
+  type IssuePreconditionFailure,
   invalid,
   isUuid,
   type Money,
@@ -24,6 +26,7 @@ import {
   type Result,
   type TaxRate,
   type ValidationFailure,
+  validateDocumentIssuePreconditions,
 } from "@cuadre/shared-kernel";
 
 export type SalesOrderProductRef = {
@@ -252,4 +255,43 @@ export function reconstituteSalesOrder(input: {
     frozenRate,
     lines: input.lines,
   });
+}
+
+export { isUuid };
+
+export function validateIssueSalesOrder(
+  order: StoredSalesOrder,
+  today: CalendarDate,
+): { readonly ok: true; readonly value: StoredSalesOrder } | IssuePreconditionFailure {
+  const check = validateDocumentIssuePreconditions({
+    status: order.status,
+    documentDate: order.documentDate,
+    lineCount: order.lines.length,
+    today,
+  });
+  if (!check.ok) return check;
+  return ok(order);
+}
+
+export function validateSalesOrderVesEquivalent(
+  total: Money,
+  frozenRate: Rate,
+): { readonly ok: true; readonly value: Money | null } | SalesOrderValidationFailure {
+  const result = computeVesEquivalent(total, frozenRate);
+  if (!result.ok) {
+    return invalid([{ field: "lines", code: result.error }]);
+  }
+  return result;
+}
+
+export function calculateSalesOrderVesEquivalent(
+  order: Pick<StoredSalesOrder, "frozenRate">,
+  total: Money,
+): Money | null {
+  if (order.frozenRate === null) return null;
+  const result = computeVesEquivalent(total, order.frozenRate);
+  if (!result.ok) {
+    throw new Error(`Failed to compute VES equivalent for sales order: ${result.error}`);
+  }
+  return result.value;
 }

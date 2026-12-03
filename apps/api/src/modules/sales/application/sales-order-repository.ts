@@ -1,7 +1,8 @@
-import type { DocumentTotals, Result } from "@cuadre/shared-kernel";
-import type { DbExecutor } from "../../../db/client.ts";
+import type { DocumentTotals, Money, Rate, Result } from "@cuadre/shared-kernel";
+import type { DbExecutor, DbTransaction } from "../../../db/client.ts";
 import {
   calculateSalesOrderTotals,
+  calculateSalesOrderVesEquivalent,
   type SalesOrderCustomerRef,
   type SalesOrderProductRef,
   type StoredSalesOrder,
@@ -18,6 +19,7 @@ export type EnrichedSalesOrder = {
   readonly customer: SalesOrderCustomerRef;
   readonly productsById: ReadonlyMap<string, SalesOrderProductRef>;
   readonly totals: DocumentTotals;
+  readonly vesTotalEquivalent: Money | null;
 };
 
 export function enrichSalesOrder(
@@ -31,6 +33,7 @@ export function enrichSalesOrder(
     customer,
     productsById,
     totals,
+    vesTotalEquivalent: calculateSalesOrderVesEquivalent(order, totals.total),
   };
 }
 
@@ -41,6 +44,8 @@ export type SalesOrderRepository = {
     order: ValidatedDraftSalesOrder,
   ): Promise<Result<StoredSalesOrder, "NOT_FOUND" | "DOCUMENT_NOT_DRAFT">>;
   deleteDraft(id: string): Promise<Result<true, "NOT_FOUND" | "DOCUMENT_NOT_DRAFT">>;
+  lockForIssue(id: string, tx: DbTransaction): Promise<StoredSalesOrder | null>;
+  markIssued(id: string, frozenRate: Rate, tx: DbTransaction): Promise<StoredSalesOrder>;
   findById(id: string): Promise<StoredSalesOrder | null>;
   list(params: SalesOrderListParams): Promise<{ items: StoredSalesOrder[]; total: number }>;
   count(): Promise<number>;
