@@ -8,6 +8,7 @@ import {
 } from "@cuadre/contracts";
 import type { Currency } from "@cuadre/shared-kernel";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { PrinterIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ApiFailure, ApiResult } from "@/api/client";
 import { useSalesOrder, useSalesOrders } from "@/api/sales-orders";
@@ -541,27 +542,56 @@ export function InvoiceEditor({
 
 function ReadOnlyInvoice({ invoice }: { invoice: Invoice }) {
   const m = invoicesMessages.form;
+  const isIssued = invoice.status === "ISSUED";
   return (
-    <div className="flex max-w-[calc(var(--viewport-min)-var(--sidebar-width)-var(--space-6)*2)] flex-col gap-6">
-      <div className="flex items-center gap-3">
-        {invoice.invoiceNumber === null ? null : (
-          <span className="text-section-title font-semibold tabular-nums">
-            {invoicesMessages.detailPageTitle} {invoice.invoiceNumber}
-          </span>
-        )}
-        <Badge variant={invoice.status === "ISSUED" ? "success" : "secondary"}>
-          {documentStatusLabels[invoice.status]}
-        </Badge>
+    <div className="flex max-w-[calc(var(--viewport-min)-var(--sidebar-width)-var(--space-6)*2)] flex-col gap-6 print:max-w-none print:gap-4">
+      {isIssued ? (
+        <div className="hidden print:flex print:items-start print:justify-between print:gap-6 print:border-b print:border-border print:pb-4">
+          <div className="flex flex-col gap-0.5">
+            <p className="text-section-title font-semibold">{invoice.business.name}</p>
+            <p className="text-body text-muted-foreground">
+              {invoicesMessages.businessRif(invoice.business.rif)}
+            </p>
+            <p className="text-body text-muted-foreground">{invoice.business.address}</p>
+          </div>
+          <div className="flex flex-col items-end gap-0.5 text-right">
+            <p className="text-section-title font-semibold tabular-nums">
+              {invoicesMessages.printNumber(invoice.invoiceNumber ?? "")}
+            </p>
+            <p className="text-body tabular-nums">
+              {m.documentDate}: {formatDate(invoice.documentDate)}
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="flex items-center justify-between gap-3 print:hidden">
+        <div className="flex items-center gap-3">
+          {invoice.invoiceNumber === null ? null : (
+            <span className="text-section-title font-semibold tabular-nums">
+              {invoicesMessages.detailPageTitle} {invoice.invoiceNumber}
+            </span>
+          )}
+          <Badge variant={isIssued ? "success" : "secondary"}>
+            {documentStatusLabels[invoice.status]}
+          </Badge>
+        </div>
+        {isIssued ? (
+          <Button type="button" variant="outline" onClick={() => window.print()}>
+            <PrinterIcon aria-hidden="true" />
+            {invoicesMessages.print}
+          </Button>
+        ) : null}
       </div>
 
-      <dl className="grid max-w-2xl grid-cols-2 gap-4 rounded-md border border-border p-4">
+      <dl className="grid max-w-2xl grid-cols-2 gap-4 rounded-md border border-border p-4 print:max-w-none">
         <div>
           <dt className="text-caption text-muted-foreground">{m.customer}</dt>
           <dd className="text-body font-medium">
             {invoice.customer.name} ({invoice.customer.rif})
           </dd>
         </div>
-        <div>
+        <div className="print:hidden">
           <dt className="text-caption text-muted-foreground">{m.documentDate}</dt>
           <dd className="text-body font-medium tabular-nums">{formatDate(invoice.documentDate)}</dd>
         </div>
@@ -569,7 +599,7 @@ function ReadOnlyInvoice({ invoice }: { invoice: Invoice }) {
           <dt className="text-caption text-muted-foreground">{m.currency}</dt>
           <dd className="text-body font-medium">{m.currencies[invoice.currency]}</dd>
         </div>
-        <div>
+        <div className="print:hidden">
           <dt className="text-caption text-muted-foreground">{m.salesOrder}</dt>
           <dd className="text-body font-medium">
             <Link
@@ -585,7 +615,7 @@ function ReadOnlyInvoice({ invoice }: { invoice: Invoice }) {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-section-title">{m.linesHeading}</h2>
-        <div className="overflow-hidden rounded-md border border-border">
+        <div className="overflow-hidden rounded-md border border-border print:overflow-visible">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-muted">
@@ -599,7 +629,7 @@ function ReadOnlyInvoice({ invoice }: { invoice: Invoice }) {
             <TableBody>
               {invoice.lines.map((line) => (
                 <TableRow key={line.id}>
-                  <TableCell>
+                  <TableCell className="print:whitespace-normal">
                     {line.productSku} — {line.productName} (
                     {unitOfMeasureLabels[line.unitOfMeasure]})
                   </TableCell>
@@ -623,18 +653,26 @@ function ReadOnlyInvoice({ invoice }: { invoice: Invoice }) {
       </section>
 
       <div className="flex flex-col gap-3">
-        <TotalsCard
-          currency={invoice.totals.total.currency}
-          subtotal={invoice.totals.subtotal.minorUnits}
-          ivaGeneral={invoice.totals.ivaByRate.general.minorUnits}
-          ivaReduced={invoice.totals.ivaByRate.reduced.minorUnits}
-          total={invoice.totals.total.minorUnits}
-          frozenRate={invoice.status === "ISSUED" ? invoice.frozenRate : null}
-          vesTotalEquivalent={invoice.vesTotalEquivalent}
-        />
+        <div className="print-avoid-break flex flex-col gap-3">
+          <TotalsCard
+            currency={invoice.totals.total.currency}
+            subtotal={invoice.totals.subtotal.minorUnits}
+            ivaGeneral={invoice.totals.ivaByRate.general.minorUnits}
+            ivaReduced={invoice.totals.ivaByRate.reduced.minorUnits}
+            total={invoice.totals.total.minorUnits}
+            frozenRate={isIssued ? invoice.frozenRate : null}
+            vesTotalEquivalent={invoice.vesTotalEquivalent}
+          />
+
+          {isIssued ? (
+            <p className="hidden border-t border-border pt-3 text-caption text-muted-foreground print:block">
+              {invoicesMessages.nonFiscalNotice}
+            </p>
+          ) : null}
+        </div>
 
         {invoice.outstandingBalance === null ? null : (
-          <div className="ml-auto flex w-96 justify-between rounded-md border border-border px-4 py-3 text-body font-medium">
+          <div className="ml-auto flex w-96 justify-between rounded-md border border-border px-4 py-3 text-body font-medium print:hidden">
             <span className="text-muted-foreground">{invoicesMessages.outstandingBalance}</span>
             <span className="tabular-nums">
               {formatMoney(
@@ -646,7 +684,7 @@ function ReadOnlyInvoice({ invoice }: { invoice: Invoice }) {
         )}
       </div>
 
-      <div>
+      <div className="print:hidden">
         <Button asChild variant="outline">
           <Link to="/facturas" search={defaultPagedSearch}>
             {m.back}

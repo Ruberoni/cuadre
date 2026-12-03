@@ -1,5 +1,6 @@
 // The only public API of the sales module (ADR-001): other code imports from here, never from
 // domain/, application/, infrastructure/ or http/.
+import type { BusinessInfo } from "@cuadre/contracts";
 import { parseCalendarDate, todayCaracas } from "@cuadre/shared-kernel";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import type { Db, DbTransaction } from "../../db/client.ts";
@@ -24,6 +25,7 @@ export function createSalesModule({
   catalog,
   exchangeRates,
   inventory,
+  business,
   today = todayCaracas,
 }: {
   db: Db;
@@ -31,6 +33,7 @@ export function createSalesModule({
   catalog: CatalogModule;
   exchangeRates: ExchangeRatesModule;
   inventory: Pick<InventoryModule, "recordOutboundMovements">;
+  business: BusinessInfo;
   today?: () => string;
 }) {
   const orderRepository = createDrizzleSalesOrderRepository(db);
@@ -70,7 +73,7 @@ export function createSalesModule({
   );
   routes.route(
     "/",
-    createInvoiceRoutes(db, invoiceDeps, exchangeRatesPort, inventory, resolvedToday),
+    createInvoiceRoutes(db, invoiceDeps, exchangeRatesPort, inventory, business, resolvedToday),
   );
 
   return {

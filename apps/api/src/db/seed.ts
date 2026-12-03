@@ -48,6 +48,7 @@ export async function runSeed(
       catalog,
       exchangeRates: exchangeRatesModule,
       inventory: inventoryModule,
+      business: config.business,
     });
 
     const products = usersOnly ? 0 : await catalog.seed();

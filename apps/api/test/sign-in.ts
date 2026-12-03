@@ -1,4 +1,4 @@
-import type { Role } from "@cuadre/contracts";
+import type { BusinessInfo, Role } from "@cuadre/contracts";
 import { createApp } from "../src/app.ts";
 import { createAuthFromConfig, SEED_PASSWORD, SEED_USERS, seedUsers } from "../src/auth/index.ts";
 import { loadConfig } from "../src/config.ts";
@@ -10,10 +10,15 @@ const config = loadConfig({});
 /** A trusted origin: Better Auth rejects cookie-bearing POSTs without one (CSRF check). */
 export const TEST_ORIGIN = config.BETTER_AUTH_URL;
 
-export function createTestApp(db: Db, options?: { today?: () => string }) {
+export function createTestApp(db: Db, options?: { today?: () => string; business?: BusinessInfo }) {
   const auth = createAuthFromConfig(db, config);
   return {
-    app: createApp({ db, auth, ...(options?.today === undefined ? {} : { today: options.today }) }),
+    app: createApp({
+      db,
+      auth,
+      business: options?.business ?? config.business,
+      ...(options?.today === undefined ? {} : { today: options.today }),
+    }),
     auth,
   };
 }

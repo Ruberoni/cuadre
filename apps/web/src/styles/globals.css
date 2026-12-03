@@ -29,3 +29,23 @@
     outline-offset: 2px;
   }
 }
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

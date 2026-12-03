@@ -1,5 +1,6 @@
 import {
   ApiError,
+  type BusinessInfo,
   CreateInvoiceRequest,
   INVOICE_ROLES,
   Invoice,
@@ -41,13 +42,14 @@ import {
   UPDATE_INVOICE_ERROR_STATUS,
 } from "./error-status.ts";
 
-function toInvoiceDto(enriched: EnrichedInvoice): Invoice {
+function toInvoiceDto(enriched: EnrichedInvoice, business: BusinessInfo): Invoice {
   const { invoice, order, customer } = enriched;
   const sourceLines = invoice.status === "ISSUED" ? invoice.lines : order.lines;
 
   return {
     id: invoice.id,
     invoiceNumber: enriched.formattedNumber,
+    business,
     salesOrder: { id: order.id, documentDate: order.documentDate },
     customer: { id: customer.id, rif: customer.rif, name: customer.name },
     currency: invoice.currency,
@@ -277,6 +279,7 @@ export function createInvoiceRoutes(
   deps: InvoiceDeps,
   exchangeRates: IssueSalesOrderExchangeRates,
   inventory: Pick<InventoryModule, "recordOutboundMovements">,
+  business: BusinessInfo,
   today: () => CalendarDate,
 ): OpenAPIHono {
   const routes = new OpenAPIHono(openApiOptions);
@@ -301,7 +304,7 @@ export function createInvoiceRoutes(
     if (!result.ok) {
       return c.json(errorBody(result.error), GET_INVOICE_ERROR_STATUS[result.error]);
     }
-    return c.json(toInvoiceDto(result.value), 200);
+    return c.json(toInvoiceDto(result.value, business), 200);
   });
 
   routes.openapi(createInvoiceRoute, async (c) => {
@@ -316,7 +319,7 @@ export function createInvoiceRoutes(
       }
       return c.json(errorBody(result.error), CREATE_INVOICE_ERROR_STATUS[result.error]);
     }
-    return c.json(toInvoiceDto(result.value), 201);
+    return c.json(toInvoiceDto(result.value, business), 201);
   });
 
   routes.openapi(updateInvoiceRoute, async (c) => {
@@ -332,7 +335,7 @@ export function createInvoiceRoutes(
       }
       return c.json(errorBody(result.error), UPDATE_INVOICE_ERROR_STATUS[result.error]);
     }
-    return c.json(toInvoiceDto(result.value), 200);
+    return c.json(toInvoiceDto(result.value, business), 200);
   });
 
   routes.openapi(deleteInvoiceRoute, async (c) => {
@@ -372,7 +375,7 @@ export function createInvoiceRoutes(
       }
       return c.json(errorBody(result.error), ISSUE_INVOICE_ERROR_STATUS[result.error]);
     }
-    return c.json(toInvoiceDto(result.value), 200);
+    return c.json(toInvoiceDto(result.value, business), 200);
   });
 
   return routes;

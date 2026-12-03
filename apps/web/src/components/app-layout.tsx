@@ -204,11 +204,11 @@ export function AppLayout({
     <AppPageContext value={context}>
       <a
         href="#contenido"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-20 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-label focus:text-primary"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-20 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-label focus:text-primary print:hidden"
       >
         {shellMessages.skipLink}
       </a>
-      <aside className="fixed inset-y-0 left-0 flex w-(--sidebar-width) flex-col border-r border-sidebar-border bg-sidebar">
+      <aside className="fixed inset-y-0 left-0 flex w-(--sidebar-width) flex-col border-r border-sidebar-border bg-sidebar print:hidden">
         <div className="flex h-(--header-height) items-center px-4 text-section-title font-bold text-sidebar-primary">
           {shellMessages.wordmark}
         </div>
@@ -265,14 +265,14 @@ export function AppLayout({
           </>
         )}
       </aside>
-      <div className="pl-(--sidebar-width)">
-        <header className="sticky top-0 z-10 flex h-(--header-height) items-center justify-between gap-4 border-b border-border bg-background px-6">
+      <div className="pl-(--sidebar-width) print:pl-0">
+        <header className="sticky top-0 z-10 flex h-(--header-height) items-center justify-between gap-4 border-b border-border bg-background px-6 print:hidden">
           <h1 className="text-page-title">{title}</h1>
           {user === undefined ? null : <HeaderExchangeRate role={user.role} />}
         </header>
-        <main id="contenido" tabIndex={-1} className="p-6 outline-none">
+        <main id="contenido" tabIndex={-1} className="p-6 outline-none print:p-0">
           {/* Always mounted: a live region that appears together with its text is often not read. */}
-          <div role="status" className="empty:hidden">
+          <div role="status" className="empty:hidden print:hidden">
             {status === undefined ? null : (
               <Alert variant="success" role="none" className="mb-4 block">
                 {status}
@@ -280,7 +280,7 @@ export function AppLayout({
             )}
           </div>
           {error === undefined ? null : (
-            <Alert variant="destructive" role="alert" className="mb-4 block">
+            <Alert variant="destructive" role="alert" className="mb-4 block print:hidden">
               {error}
             </Alert>
           )}
