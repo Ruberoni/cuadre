@@ -57,7 +57,7 @@ export type StoredReceipt = {
   readonly amount: Money;
   readonly status: DocumentStatus;
   readonly frozenRate: Rate | null;
-  readonly appliedAmount: Money | null;
+  readonly appliedAmountMinor: number | null;
   readonly igtfRatePercent: number | null;
   readonly igtf: Money | null;
   readonly totalPaid: Money | null;

@@ -1,0 +1,41 @@
+import type { CreateReceiptResult } from "../application/create-receipt.ts";
+import type { DeleteReceiptResult } from "../application/delete-receipt.ts";
+import type { GetReceiptResult } from "../application/get-receipt.ts";
+import type { IssueReceiptResult } from "../application/issue-receipt.ts";
+import type { UpdateReceiptResult } from "../application/update-receipt.ts";
+
+type CreateFailureCode = Extract<CreateReceiptResult, { ok: false }>["error"];
+type UpdateFailureCode = Extract<UpdateReceiptResult, { ok: false }>["error"];
+type DeleteFailureCode = Extract<DeleteReceiptResult, { ok: false }>["error"];
+type GetFailureCode = Extract<GetReceiptResult, { ok: false }>["error"];
+type IssueFailureCode = Extract<IssueReceiptResult, { ok: false }>["error"];
+
+export const CREATE_RECEIPT_ERROR_STATUS = {
+  VALIDATION_ERROR: 400,
+  INVOICE_NOT_ISSUED: 409,
+} as const satisfies Record<CreateFailureCode, 400 | 409>;
+
+export const UPDATE_RECEIPT_ERROR_STATUS = {
+  VALIDATION_ERROR: 400,
+  NOT_FOUND: 404,
+  DOCUMENT_NOT_DRAFT: 409,
+} as const satisfies Record<UpdateFailureCode, 400 | 404 | 409>;
+
+export const DELETE_RECEIPT_ERROR_STATUS = {
+  NOT_FOUND: 404,
+  DOCUMENT_NOT_DRAFT: 409,
+} as const satisfies Record<DeleteFailureCode, 404 | 409>;
+
+export const GET_RECEIPT_ERROR_STATUS = {
+  NOT_FOUND: 404,
+} as const satisfies Record<GetFailureCode, 404>;
+
+export const ISSUE_RECEIPT_ERROR_STATUS = {
+  VALIDATION_ERROR: 400,
+  NOT_FOUND: 404,
+  DOCUMENT_NOT_DRAFT: 409,
+  EMPTY_DOCUMENT: 409,
+  INVOICE_NOT_ISSUED: 409,
+  MISSING_EXCHANGE_RATE: 409,
+  RECEIPT_EXCEEDS_BALANCE: 409,
+} as const satisfies Record<IssueFailureCode, 400 | 404 | 409>;

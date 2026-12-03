@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { createAuthFromConfig, seedUsers } from "../auth/index.ts";
 import { type Config, loadConfig } from "../config.ts";
+import { createBillingModule } from "../modules/billing/index.ts";
 import { createCatalogModule } from "../modules/catalog/index.ts";
 import { createExchangeRatesModule } from "../modules/exchange-rates/index.ts";
 import { createInventoryModule } from "../modules/inventory/index.ts";
@@ -25,6 +26,7 @@ export async function runSeed(
   goodsReceipts: number;
   salesOrders: number;
   invoices: number;
+  receipts: number;
 }> {
   // The seeded users have a published test password: never on a production database.
   if (config.NODE_ENV === "production") throw new Error("Refusing to seed in production.");
@@ -50,6 +52,12 @@ export async function runSeed(
       inventory: inventoryModule,
       business: config.business,
     });
+    const billing = createBillingModule({
+      db,
+      sales,
+      exchangeRates: exchangeRatesModule,
+      igtfRatePercent: config.IGTF_RATE_PERCENT,
+    });
 
     const products = usersOnly ? 0 : await catalog.seed();
     const exchangeRates = usersOnly ? 0 : await exchangeRatesModule.seed();
@@ -60,6 +68,7 @@ export async function runSeed(
     const { salesOrders, invoices } = usersOnly
       ? { salesOrders: 0, invoices: 0 }
       : await sales.seed();
+    const receipts = usersOnly ? 0 : await billing.seed();
     return {
       users,
       products,
@@ -69,6 +78,7 @@ export async function runSeed(
       goodsReceipts,
       salesOrders,
       invoices,
+      receipts,
     };
   } finally {
     await close();
@@ -87,8 +97,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     goodsReceipts,
     salesOrders,
     invoices,
+    receipts,
   } = await runSeed(loadConfig(), { usersOnly });
   console.log(
-    `Seeded ${users} new users${usersOnly ? "" : `, ${products} new products, ${exchangeRates} new exchange rates, ${partners} new partners, ${purchaseOrders} new purchase orders, ${goodsReceipts} new goods receipts, ${salesOrders} new sales orders, and ${invoices} new invoices`}.`,
+    `Seeded ${users} new users${usersOnly ? "" : `, ${products} new products, ${exchangeRates} new exchange rates, ${partners} new partners, ${purchaseOrders} new purchase orders, ${goodsReceipts} new goods receipts, ${salesOrders} new sales orders, ${invoices} new invoices, and ${receipts} new receipts`}.`,
   );
 }

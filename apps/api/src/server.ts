@@ -6,7 +6,12 @@ import { createDb } from "./db/client.ts";
 
 const config = loadConfig();
 const { db } = createDb(config.DATABASE_URL);
-const app = createApp({ db, auth: createAuthFromConfig(db, config), business: config.business });
+const app = createApp({
+  db,
+  auth: createAuthFromConfig(db, config),
+  business: config.business,
+  igtfRatePercent: config.IGTF_RATE_PERCENT,
+});
 
 serve({ fetch: app.fetch, port: config.API_PORT }, (info) => {
   console.log(`API listening on http://localhost:${info.port}`);

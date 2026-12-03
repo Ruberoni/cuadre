@@ -6,6 +6,7 @@ import { requireRoleDeclaration } from "./auth/roles.ts";
 import type { Db } from "./db/client.ts";
 import { healthRoute, isDatabaseUp } from "./health/health.route.ts";
 import { openApiOptions, useErrorHandlers } from "./http/api-error.ts";
+import { createBillingModule } from "./modules/billing/index.ts";
 import { createCatalogModule } from "./modules/catalog/index.ts";
 import { createExchangeRatesModule } from "./modules/exchange-rates/index.ts";
 import { createInventoryModule } from "./modules/inventory/index.ts";
@@ -17,11 +18,13 @@ export function createApp({
   db,
   auth,
   business,
+  igtfRatePercent = 3,
   today,
 }: {
   db: Db;
   auth: Auth;
   business: BusinessInfo;
+  igtfRatePercent?: number;
   today?: () => string;
 }) {
   const app = new OpenAPIHono(openApiOptions);
@@ -68,6 +71,13 @@ export function createApp({
     business,
     ...(today === undefined ? {} : { today }),
   });
+  const billing = createBillingModule({
+    db,
+    sales,
+    exchangeRates,
+    igtfRatePercent,
+    ...(today === undefined ? {} : { today }),
+  });
   const inventoryRoutes = inventory.createRoutes({
     findProductById: async (id) => (await catalog.findProductsByIds([id])).get(id) ?? null,
     findGoodsReceiptInvoiceNumbersByIds: (ids) =>
@@ -82,6 +92,7 @@ export function createApp({
   app.route("/api", partners.routes);
   app.route("/api", purchasing.routes);
   app.route("/api", sales.routes);
+  app.route("/api", billing.routes);
 
   app.doc("/openapi.json", {
     openapi: "3.1.0",
