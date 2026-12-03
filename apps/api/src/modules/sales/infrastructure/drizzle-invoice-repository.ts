@@ -11,7 +11,7 @@ import {
 import { asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Db, DbExecutor, DbTransaction } from "../../../db/client.ts";
 import { postgresError, UNIQUE_VIOLATION } from "../../../db/postgres-error.ts";
-import type { InvoiceRepository } from "../application/invoice-repository.ts";
+import type { InvoiceForReceipt, InvoiceRepository } from "../application/invoice-repository.ts";
 import {
   formatInvoiceNumber,
   type IssuedInvoiceLine,
@@ -84,6 +84,36 @@ async function loadLinesForInvoices(
     byInvoiceId.set(row.invoiceId, list);
   }
   return byInvoiceId;
+}
+
+function toInvoiceForReceipt(row: {
+  id: string;
+  invoiceNumber: number | null;
+  status: StoredInvoice["status"];
+  currency: StoredInvoice["currency"];
+  customerId: string;
+  customerLegalName: string | null;
+  customerRif: string | null;
+  outstandingBalanceMinor: number | null;
+}): InvoiceForReceipt {
+  let outstandingBalance: InvoiceForReceipt["outstandingBalance"] = null;
+  if (row.outstandingBalanceMinor !== null) {
+    const parsed = money(row.outstandingBalanceMinor, row.currency);
+    if (!parsed.ok) {
+      throw new Error(`Corrupt outstandingBalanceMinor on invoice ${row.id}`);
+    }
+    outstandingBalance = parsed.value;
+  }
+  return {
+    id: row.id,
+    invoiceNumber: row.invoiceNumber === null ? null : formatInvoiceNumber(row.invoiceNumber),
+    status: row.status,
+    currency: row.currency,
+    customerId: row.customerId,
+    customerLegalName: row.customerLegalName,
+    customerRif: row.customerRif,
+    outstandingBalance,
+  };
 }
 
 export function createDrizzleInvoiceRepository(db: Db): InvoiceRepository {
@@ -289,6 +319,99 @@ export function createDrizzleInvoiceRepository(db: Db): InvoiceRepository {
         }
       }
       return result;
+    },
+
+    async findInvoiceForReceipt(id: string, tx?: DbExecutor): Promise<InvoiceForReceipt | null> {
+      const executor = tx ?? db;
+      const [row] = await executor
+        .select({
+          id: invoicesTable.id,
+          invoiceNumber: invoicesTable.invoiceNumber,
+          status: invoicesTable.status,
+          currency: invoicesTable.currency,
+          customerId: invoicesTable.customerId,
+          customerLegalName: invoicesTable.customerLegalName,
+          customerRif: invoicesTable.customerRif,
+          outstandingBalanceMinor: invoicesTable.outstandingBalanceMinor,
+        })
+        .from(invoicesTable)
+        .where(eq(invoicesTable.id, id));
+      return row === undefined ? null : toInvoiceForReceipt(row);
+    },
+
+    async findInvoicesForReceiptsByIds(
+      ids: readonly string[],
+    ): Promise<Map<string, InvoiceForReceipt>> {
+      const result = new Map<string, InvoiceForReceipt>();
+      if (ids.length === 0) return result;
+      const rows = await db
+        .select({
+          id: invoicesTable.id,
+          invoiceNumber: invoicesTable.invoiceNumber,
+          status: invoicesTable.status,
+          currency: invoicesTable.currency,
+          customerId: invoicesTable.customerId,
+          customerLegalName: invoicesTable.customerLegalName,
+          customerRif: invoicesTable.customerRif,
+          outstandingBalanceMinor: invoicesTable.outstandingBalanceMinor,
+        })
+        .from(invoicesTable)
+        .where(inArray(invoicesTable.id, [...ids]));
+      for (const row of rows) {
+        result.set(row.id, toInvoiceForReceipt(row));
+      }
+      return result;
+    },
+
+    async listIssuedInvoicesForReceipts(): Promise<readonly InvoiceForReceipt[]> {
+      const rows = await db
+        .select({
+          id: invoicesTable.id,
+          invoiceNumber: invoicesTable.invoiceNumber,
+          status: invoicesTable.status,
+          currency: invoicesTable.currency,
+          customerId: invoicesTable.customerId,
+          customerLegalName: invoicesTable.customerLegalName,
+          customerRif: invoicesTable.customerRif,
+          outstandingBalanceMinor: invoicesTable.outstandingBalanceMinor,
+        })
+        .from(invoicesTable)
+        .where(eq(invoicesTable.status, "ISSUED"))
+        .orderBy(asc(invoicesTable.invoiceNumber));
+      return rows.map(toInvoiceForReceipt);
+    },
+
+    async lockInvoiceForReceipt(id: string, tx: DbTransaction): Promise<InvoiceForReceipt | null> {
+      const [row] = await tx
+        .select({
+          id: invoicesTable.id,
+          invoiceNumber: invoicesTable.invoiceNumber,
+          status: invoicesTable.status,
+          currency: invoicesTable.currency,
+          customerId: invoicesTable.customerId,
+          customerLegalName: invoicesTable.customerLegalName,
+          customerRif: invoicesTable.customerRif,
+          outstandingBalanceMinor: invoicesTable.outstandingBalanceMinor,
+        })
+        .from(invoicesTable)
+        .where(eq(invoicesTable.id, id))
+        .for("update");
+      return row === undefined ? null : toInvoiceForReceipt(row);
+    },
+
+    async updateInvoiceOutstandingBalance(
+      id: string,
+      newBalanceMinor: number,
+      tx: DbTransaction,
+    ): Promise<void> {
+      const [updated] = await tx
+        .update(invoicesTable)
+        .set({ outstandingBalanceMinor: newBalanceMinor, updatedAt: new Date() })
+        .where(eq(invoicesTable.id, id))
+        .returning({ id: invoicesTable.id });
+      if (updated === undefined) {
+        throw new Error(`Invoice ${id} vanished while updating outstanding balance`);
+      }
     },
 
     async list(

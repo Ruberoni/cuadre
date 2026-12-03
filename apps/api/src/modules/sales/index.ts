@@ -3,7 +3,7 @@
 import type { BusinessInfo } from "@cuadre/contracts";
 import { parseCalendarDate, todayCaracas } from "@cuadre/shared-kernel";
 import { OpenAPIHono } from "@hono/zod-openapi";
-import type { Db, DbTransaction } from "../../db/client.ts";
+import type { Db, DbExecutor, DbTransaction } from "../../db/client.ts";
 import { openApiOptions } from "../../http/api-error.ts";
 import type { CatalogModule } from "../catalog/index.ts";
 import type { ExchangeRatesModule } from "../exchange-rates/index.ts";
@@ -82,6 +82,20 @@ export function createSalesModule({
     /** Read-only invoice number lookup for the inventory kardex (ADR-001). */
     findInvoiceNumbersByIds: (ids: readonly string[]) =>
       invoiceRepository.findInvoiceNumbersByIds(ids),
+    /** Invoice lookup for billing receipts (ADR-001). */
+    findInvoiceForReceipt: (id: string, tx?: DbExecutor) =>
+      invoiceRepository.findInvoiceForReceipt(id, tx),
+    /** Batch invoice lookup for billing receipt lists (ADR-001). */
+    findInvoicesForReceiptsByIds: (ids: readonly string[]) =>
+      invoiceRepository.findInvoicesForReceiptsByIds(ids),
+    /** Issued invoice list for billing seed (ADR-001). */
+    listIssuedInvoicesForReceipts: () => invoiceRepository.listIssuedInvoicesForReceipts(),
+    /** Lock invoice row for receipt issuing inside caller transaction (ADR-008). */
+    lockInvoiceForReceipt: (id: string, tx: DbTransaction) =>
+      invoiceRepository.lockInvoiceForReceipt(id, tx),
+    /** Update invoice outstanding balance inside caller transaction (ADR-008). */
+    updateInvoiceOutstandingBalance: (id: string, newBalanceMinor: number, tx: DbTransaction) =>
+      invoiceRepository.updateInvoiceOutstandingBalance(id, newBalanceMinor, tx),
     /** Loads realistic demo sales orders and invoices; safe to run again. */
     seed: async () => {
       const currentToday = resolvedToday();
@@ -110,3 +124,6 @@ export function createSalesModule({
     },
   };
 }
+
+export type { InvoiceForReceipt } from "./application/invoice-repository.ts";
+export type SalesModule = ReturnType<typeof createSalesModule>;
