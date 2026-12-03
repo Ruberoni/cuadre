@@ -6,5 +6,6 @@ export default defineConfig({
     globalSetup: ["./test/integration.setup.ts"],
     setupFiles: ["./test/fast-check.setup.ts"],
     fileParallelism: false,
+    isolate: false,
   },
 });
