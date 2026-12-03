@@ -1,6 +1,19 @@
 export { API_ERROR_CODES, ApiError, ApiErrorCode, FieldIssue } from "./api-error.ts";
 export { ROLES, Role, SessionUser } from "./auth/session.ts";
 export {
+  CreateReceiptRequest,
+  ListReceiptsQuery,
+  ListReceiptsResponse,
+  RECEIPT_ISSUE_CODES,
+  RECEIPT_ROLES,
+  RECEIPTS_PAGE_SIZE,
+  Receipt,
+  ReceiptIdParam,
+  type ReceiptIssueCode,
+  ReceiptSummary,
+  UpdateReceiptRequest,
+} from "./billing/receipts.ts";
+export {
   CreateProductRequest,
   ListProductsQuery,
   ListProductsResponse,

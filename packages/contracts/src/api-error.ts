@@ -17,6 +17,8 @@ export const API_ERROR_CODES = [
   "INSUFFICIENT_STOCK",
   "SALES_ORDER_NOT_ISSUED",
   "INVOICE_ALREADY_EXISTS",
+  "INVOICE_NOT_ISSUED",
+  "RECEIPT_EXCEEDS_BALANCE",
   "NOT_FOUND",
   /** No valid session (none, expired or signed out). The web goes to Login; never shown. */
   "UNAUTHORIZED",
