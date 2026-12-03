@@ -1,7 +1,7 @@
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { resetDatabase } from "../../../../test/reset-database.ts";
 import { expectAllowedRoles, type Sessions, signInAll } from "../../../../test/roles.ts";
-import { createTestApp, signIn } from "../../../../test/sign-in.ts";
+import { createTestApp } from "../../../../test/sign-in.ts";
 import { testDatabaseUrl } from "../../../../test/test-database.ts";
 import { createDb } from "../../../db/client.ts";
 
@@ -28,10 +28,13 @@ const esquina = {
   address: "Av. Francisco de Miranda, Chacao, Caracas",
 };
 
-beforeEach(async () => {
-  await resetDatabase(db);
-  session = await signIn(db, testApp, "sales");
+let sessions: Sessions;
+
+beforeAll(async () => {
+  sessions = await signInAll(db, testApp);
+  session = sessions.sales;
 });
+beforeEach(() => resetDatabase(db));
 afterAll(close);
 
 describe("POST /api/customers", () => {
@@ -64,7 +67,7 @@ describe("POST /api/customers", () => {
   });
 
   it("creates a customer as admin and normalises j409876543 to J-40987654-3", async () => {
-    const admin = await signIn(db, testApp, "admin");
+    const admin = sessions.admin;
     const res = await post({ rif: "j409876543", name: "Abastos La Esquina, C.A." }, admin);
 
     expect(res.status).toBe(201);
@@ -111,7 +114,7 @@ describe("POST /api/customers", () => {
   });
 
   it("warns with 409 PARTNER_ALREADY_EXISTS for an existing supplier and promotes on confirm (200) keeping legal name", async () => {
-    const purchasing = await signIn(db, testApp, "purchasing");
+    const purchasing = sessions.purchasing;
     const createdSupplier = await app.request("/api/suppliers", {
       method: "POST",
       headers: { ...purchasing, "content-type": "application/json" },
@@ -185,12 +188,6 @@ describe("GET /api/customers", () => {
 });
 
 describe("roles & OpenAPI", () => {
-  let sessions: Sessions;
-
-  beforeEach(async () => {
-    sessions = await signInAll(db, testApp);
-  });
-
   it("allows only admin and sales on GET /api/customers (purchasing and warehouse get 403)", async () => {
     await expectAllowedRoles(
       testApp,

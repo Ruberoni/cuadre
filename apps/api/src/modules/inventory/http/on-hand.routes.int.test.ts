@@ -1,22 +1,24 @@
 import { ROLES } from "@cuadre/contracts";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { resetDatabase } from "../../../../test/reset-database.ts";
-import { expectAllowedRoles, signInAll } from "../../../../test/roles.ts";
+import { expectAllowedRoles, type Sessions, signInAll } from "../../../../test/roles.ts";
 import { createTestApp } from "../../../../test/sign-in.ts";
 import { testDatabaseUrl } from "../../../../test/test-database.ts";
 import { createDb } from "../../../db/client.ts";
 
 const { db, close } = createDb(testDatabaseUrl());
 const TODAY = "2026-11-24";
+const testApp = createTestApp(db, { today: () => TODAY });
+let sessions: Sessions;
 
+beforeAll(async () => {
+  sessions = await signInAll(db, testApp);
+});
 beforeEach(() => resetDatabase(db));
 afterAll(close);
 
 describe("GET /api/inventory/on-hand", () => {
   it("allows every role and rejects unauthenticated callers", async () => {
-    const testApp = createTestApp(db, { today: () => TODAY });
-    const sessions = await signInAll(db, testApp);
-
     const unauth = await testApp.app.request("/api/inventory/on-hand", { method: "GET" });
     expect(unauth.status).toBe(401);
 
@@ -30,9 +32,6 @@ describe("GET /api/inventory/on-hand", () => {
   });
 
   it("returns current on-hand balances after an issued goods receipt", async () => {
-    const testApp = createTestApp(db, { today: () => TODAY });
-    const sessions = await signInAll(db, testApp);
-
     const supplierRes = await testApp.app.request("/api/suppliers", {
       method: "POST",
       headers: { ...sessions.admin, "content-type": "application/json" },

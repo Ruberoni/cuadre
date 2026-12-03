@@ -1,9 +1,9 @@
 import { parseCalendarDate } from "@cuadre/shared-kernel";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { resetDatabase } from "../../../../test/reset-database.ts";
-import { expectAllowedRoles, signInAll } from "../../../../test/roles.ts";
-import { createTestApp, signIn } from "../../../../test/sign-in.ts";
+import { expectAllowedRoles, type Sessions, signInAll } from "../../../../test/roles.ts";
+import { createTestApp } from "../../../../test/sign-in.ts";
 import { testDatabaseUrl } from "../../../../test/test-database.ts";
 import { createDb } from "../../../db/client.ts";
 import { createCatalogModule } from "../../catalog/index.ts";
@@ -15,7 +15,11 @@ import type { PurchasingLookups } from "./purchase-order-repository.ts";
 
 const { db, close } = createDb(testDatabaseUrl());
 const TODAY = "2026-11-24";
+let sessions: Sessions;
 
+beforeAll(async () => {
+  sessions = await signInAll(db, createTestApp(db, { today: () => TODAY }));
+});
 beforeEach(() => resetDatabase(db));
 afterAll(close);
 
@@ -73,8 +77,8 @@ async function recordExchangeRate(
 describe("purchasing API (draft purchase orders)", () => {
   it("creates, edits, lists and deletes a USD draft with mixed IVA (AC #1, #2)", async () => {
     const testApp = createTestApp(db, { today: () => TODAY });
-    const admin = await signIn(db, testApp, "admin");
-    const purchasing = await signIn(db, testApp, "purchasing");
+    const admin = sessions.admin;
+    const purchasing = sessions.purchasing;
 
     const supplier = await createSupplier(testApp, admin);
     const harina = await createProduct(testApp, admin, {
@@ -164,7 +168,7 @@ describe("purchasing API (draft purchase orders)", () => {
 
   it("computes IVA on taxable base per rate (AC #3: three $0.03 16% lines -> $0.01 IVA)", async () => {
     const testApp = createTestApp(db, { today: () => TODAY });
-    const admin = await signIn(db, testApp, "admin");
+    const admin = sessions.admin;
     const supplier = await createSupplier(testApp, admin);
     const item = await createProduct(testApp, admin, {
       sku: "ITEM-16",
@@ -203,7 +207,7 @@ describe("purchasing API (draft purchase orders)", () => {
 
   it("enforces unit-of-measure quantity precision, past/future DocumentDate, VES currency and empty lines (AC #4, #5, #6, #8)", async () => {
     const testApp = createTestApp(db, { today: () => TODAY });
-    const admin = await signIn(db, testApp, "admin");
+    const admin = sessions.admin;
     const supplier = await createSupplier(testApp, admin);
     const bulkProduct = await createProduct(testApp, admin, {
       sku: "HAR-PAN-1K",
@@ -327,7 +331,7 @@ describe("purchasing API (draft purchase orders)", () => {
 
   it("refuses editing or deleting a non-draft purchase order with 409 DOCUMENT_NOT_DRAFT (ADR-013)", async () => {
     const testApp = createTestApp(db, { today: () => TODAY });
-    const admin = await signIn(db, testApp, "admin");
+    const admin = sessions.admin;
     const supplier = await createSupplier(testApp, admin);
 
     const createdRes = await testApp.app.request("/api/purchase-orders", {
@@ -371,7 +375,6 @@ describe("purchasing API (draft purchase orders)", () => {
 
   it("enforces the role matrix on every route (AC #7, REVIEW item 6)", async () => {
     const testApp = createTestApp(db, { today: () => TODAY });
-    const sessions = await signInAll(db, testApp);
     const supplier = await createSupplier(testApp, sessions.admin);
 
     const createdRes = await testApp.app.request("/api/purchase-orders", {
@@ -443,8 +446,8 @@ describe("purchasing API (draft purchase orders)", () => {
 describe("purchasing API (issue purchase order)", () => {
   it("issues a USD draft, freezes the rate, and computes VES equivalent in get and list (AC #1, #3, #4)", async () => {
     const testApp = createTestApp(db, { today: () => TODAY });
-    const admin = await signIn(db, testApp, "admin");
-    const purchasing = await signIn(db, testApp, "purchasing");
+    const admin = sessions.admin;
+    const purchasing = sessions.purchasing;
 
     const supplier = await createSupplier(testApp, admin);
     const harina = await createProduct(testApp, admin, {
@@ -575,7 +578,7 @@ describe("purchasing API (issue purchase order)", () => {
 
   it("checks exchange rate date boundaries on issue (AC #2: missing, strictly later fails, strictly earlier succeeds)", async () => {
     const testApp = createTestApp(db, { today: () => TODAY });
-    const admin = await signIn(db, testApp, "admin");
+    const admin = sessions.admin;
     const supplier = await createSupplier(testApp, admin);
     const product = await createProduct(testApp, admin, {
       sku: "HAR-PAN-1K",
@@ -645,7 +648,7 @@ describe("purchasing API (issue purchase order)", () => {
   it("rejects issuing a 0-line draft with 409 EMPTY_DOCUMENT and a future-dated draft with 400 VALIDATION_ERROR (AC #5)", async () => {
     let today = "2026-11-25";
     const testApp = createTestApp(db, { today: () => today });
-    const admin = await signIn(db, testApp, "admin");
+    const admin = sessions.admin;
     const supplier = await createSupplier(testApp, admin);
     const product = await createProduct(testApp, admin, {
       sku: "HAR-PAN-1K",
@@ -711,8 +714,8 @@ describe("purchasing API (issue purchase order)", () => {
 
   it("allows only one of two concurrent issue requests to succeed (AC #6)", async () => {
     const testApp = createTestApp(db, { today: () => TODAY });
-    const admin = await signIn(db, testApp, "admin");
-    const purchasing = await signIn(db, testApp, "purchasing");
+    const admin = sessions.admin;
+    const purchasing = sessions.purchasing;
     const supplier = await createSupplier(testApp, admin);
     const product = await createProduct(testApp, admin, {
       sku: "HAR-PAN-1K",
@@ -761,8 +764,8 @@ describe("purchasing API (issue purchase order)", () => {
 
   it("freezes the rate for VES orders with vesTotalEquivalent: null, and lets both admin and purchasing issue", async () => {
     const testApp = createTestApp(db, { today: () => TODAY });
-    const admin = await signIn(db, testApp, "admin");
-    const purchasing = await signIn(db, testApp, "purchasing");
+    const admin = sessions.admin;
+    const purchasing = sessions.purchasing;
     const supplier = await createSupplier(testApp, admin);
     const product = await createProduct(testApp, admin, {
       sku: "HAR-PAN-1K",
@@ -834,7 +837,7 @@ describe("purchasing API (issue purchase order)", () => {
 
   it("rolls back exchange-rate freeze when persisting the issued order fails (ADR-008)", async () => {
     const testApp = createTestApp(db, { today: () => TODAY });
-    const admin = await signIn(db, testApp, "admin");
+    const admin = sessions.admin;
     const supplier = await createSupplier(testApp, admin);
     const product = await createProduct(testApp, admin, {
       sku: "HAR-PAN-1K",
@@ -900,8 +903,8 @@ describe("purchasing API (issue purchase order)", () => {
 
   it("rejects issuing a valid USD draft whose VES equivalent exceeds MAX_MINOR_UNITS without freezing the rate or breaking reads", async () => {
     const testApp = createTestApp(db, { today: () => TODAY });
-    const admin = await signIn(db, testApp, "admin");
-    const purchasing = await signIn(db, testApp, "purchasing");
+    const admin = sessions.admin;
+    const purchasing = sessions.purchasing;
     const supplier = await createSupplier(testApp, admin);
     const product = await createProduct(testApp, admin, {
       sku: "HAR-PAN-1K",

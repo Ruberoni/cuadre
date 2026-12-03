@@ -1,7 +1,7 @@
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { resetDatabase } from "../../../../test/reset-database.ts";
 import { expectAllowedRoles, type Sessions, signInAll } from "../../../../test/roles.ts";
-import { createTestApp, signIn } from "../../../../test/sign-in.ts";
+import { createTestApp } from "../../../../test/sign-in.ts";
 import { testDatabaseUrl } from "../../../../test/test-database.ts";
 import { createDb } from "../../../db/client.ts";
 
@@ -102,10 +102,13 @@ async function givenIssuedGoodsReceipt({
   return gr.id;
 }
 
-beforeEach(async () => {
-  await resetDatabase(db);
-  session = await signIn(db, testApp);
+let sessions: Sessions;
+
+beforeAll(async () => {
+  sessions = await signInAll(db, testApp);
+  session = sessions.admin;
 });
+beforeEach(() => resetDatabase(db));
 afterAll(close);
 
 describe("GET /api/kardex/:productId", () => {
@@ -259,11 +262,6 @@ describe("GET /api/kardex/:productId", () => {
 });
 
 describe("roles (PLAN → Roles: admin, purchasing, warehouse read kardex; sales gets 403)", () => {
-  let sessions: Sessions;
-  beforeEach(async () => {
-    sessions = await signInAll(db, testApp);
-  });
-
   it("GET /api/kardex/:productId allows admin, purchasing and warehouse, and refuses sales with 403", async () => {
     const productId = await givenProduct();
     await expectAllowedRoles(

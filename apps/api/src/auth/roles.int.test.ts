@@ -1,6 +1,6 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { Hono } from "hono";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { resetDatabase } from "../../test/reset-database.ts";
 import { createTestApp, signIn } from "../../test/sign-in.ts";
 import { testDatabaseUrl } from "../../test/test-database.ts";
@@ -9,7 +9,11 @@ import { useErrorHandlers } from "../http/api-error.ts";
 import { allowRoles, routesWithoutRoles } from "./roles.ts";
 
 const { db, close } = createDb(testDatabaseUrl());
+let adminHeaders: Record<string, string>;
 
+beforeAll(async () => {
+  adminHeaders = await signIn(db, createTestApp(db), "admin");
+});
 beforeEach(() => resetDatabase(db));
 afterAll(close);
 
@@ -44,7 +48,7 @@ describe("deny by default", () => {
       "GET /api/undeclared",
     ]);
 
-    const admin = await signIn(db, testApp, "admin");
+    const admin = adminHeaders;
     for (const [method, path] of [
       ["GET", "/api/undeclared"],
       ["POST", "/api/undeclared-all"],
@@ -64,7 +68,7 @@ describe("deny by default", () => {
 
     expect(routesWithoutRoles(app)).toEqual(["GET /api/late-policy"]);
     const res = await app.request("/api/late-policy", {
-      headers: await signIn(db, testApp, "admin"),
+      headers: adminHeaders,
     });
     expect(res.status).toBe(403);
   });
@@ -75,7 +79,7 @@ describe("deny by default", () => {
     app.get("*", (c) => c.json({ reached: true }));
 
     const res = await app.request("/api/anything", {
-      headers: await signIn(db, testApp, "admin"),
+      headers: adminHeaders,
     });
 
     expect(res.status).toBe(403);
@@ -84,7 +88,7 @@ describe("deny by default", () => {
 
   it("leaves unknown paths, Better Auth, health and the OpenAPI document as they were", async () => {
     const testApp = createTestApp(db);
-    const admin = await signIn(db, testApp, "admin");
+    const admin = adminHeaders;
     const { app } = testApp;
 
     const unknown = await app.request("/api/nope", { headers: admin });

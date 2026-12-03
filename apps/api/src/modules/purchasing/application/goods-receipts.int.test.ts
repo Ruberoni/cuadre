@@ -1,5 +1,5 @@
 import { parseCalendarDate } from "@cuadre/shared-kernel";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { resetDatabase } from "../../../../test/reset-database.ts";
 import { createTestApp, signIn } from "../../../../test/sign-in.ts";
 import { testDatabaseUrl } from "../../../../test/test-database.ts";
@@ -14,12 +14,16 @@ import { issueGoodsReceiptUseCase } from "./issue-goods-receipt.ts";
 
 const { db, close } = createDb(testDatabaseUrl());
 const TODAY = "2026-11-24";
+let adminHeaders: Record<string, string>;
 
+beforeAll(async () => {
+  adminHeaders = await signIn(db, createTestApp(db, { today: () => TODAY }), "admin");
+});
 beforeEach(() => resetDatabase(db));
 afterAll(close);
 
 async function setupBase(testApp: ReturnType<typeof createTestApp>) {
-  const admin = await signIn(db, testApp, "admin");
+  const admin = adminHeaders;
   const supplierRes = await testApp.app.request("/api/suppliers", {
     method: "POST",
     headers: { ...admin, "content-type": "application/json" },
