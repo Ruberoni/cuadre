@@ -1,4 +1,4 @@
-import type { CalendarDate } from "@cuadre/shared-kernel";
+import { type CalendarDate, money } from "@cuadre/shared-kernel";
 import type { Db } from "../../../db/client.ts";
 import { createPaymentUseCase } from "../application/create-payment.ts";
 import {
@@ -39,14 +39,16 @@ export async function seedPayments(
   };
 
   // Record a partial payment for half of the receipt's balance in its currency.
-  const partialMinor = Math.floor(target.outstandingBalance.minorUnits / 2);
+  const partial = money(Math.floor(target.outstandingBalance.minorUnits / 2), target.currency);
+  if (!partial.ok || partial.value.minorUnits <= 0) return 0;
+
   const created = await createPaymentUseCase(
     paymentDeps,
     {
       goodsReceiptId: target.id,
       documentDate: today,
       currency: target.currency,
-      amountMinor: partialMinor,
+      amountMinor: partial.value.minorUnits,
     },
     today,
   );
@@ -61,5 +63,10 @@ export async function seedPayments(
     created.value.payment.id,
     today,
   );
-  return issued.ok ? 1 : 0;
+  if (!issued.ok) {
+    // Do not leave a draft behind: `count() > 0` would stop the next seed from retrying.
+    await deps.repository.deleteDraft(created.value.payment.id);
+    return 0;
+  }
+  return 1;
 }

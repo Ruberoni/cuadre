@@ -322,6 +322,35 @@ describe("billing payments (use cases, roles and acceptance criteria)", () => {
     });
   });
 
+  it("keeps issued payments immutable: PUT and DELETE fail with DOCUMENT_NOT_DRAFT", async () => {
+    const { goodsReceiptId } = await createIssuedGoodsReceipt(testApp, sessions.admin);
+    const draft = await createDraftPayment(sessions.purchasing, goodsReceiptId, {
+      amountMinor: 1_000,
+    });
+    expect((await issuePayment(sessions.purchasing, draft.id)).status).toBe(200);
+
+    const headers = { ...sessions.purchasing, "content-type": "application/json" };
+    const updateRes = await testApp.app.request(`/api/payments/${draft.id}`, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({ documentDate: TODAY, currency: "USD", amountMinor: 2_000 }),
+    });
+    expect(updateRes.status).toBe(409);
+    expect(await updateRes.json()).toEqual({ code: "DOCUMENT_NOT_DRAFT" });
+
+    const deleteRes = await testApp.app.request(`/api/payments/${draft.id}`, {
+      method: "DELETE",
+      headers: sessions.purchasing,
+    });
+    expect(deleteRes.status).toBe(409);
+    expect(await deleteRes.json()).toEqual({ code: "DOCUMENT_NOT_DRAFT" });
+
+    expect(await outstandingBalanceOf(sessions.admin, goodsReceiptId)).toEqual({
+      minorUnits: 21_600,
+      currency: "USD",
+    });
+  });
+
   it("rejects a payment against a goods receipt that is not issued", async () => {
     const { goodsReceiptId } = await createIssuedGoodsReceipt(testApp, sessions.admin, {
       issue: false,
