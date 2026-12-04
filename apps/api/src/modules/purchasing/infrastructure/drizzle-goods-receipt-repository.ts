@@ -311,10 +311,10 @@ export function createDrizzleGoodsReceiptRepository(db: Db): GoodsReceiptReposit
       const [updated] = await tx
         .update(goodsReceiptsTable)
         .set({ outstandingBalanceMinor: newBalanceMinor, updatedAt: new Date() })
-        .where(eq(goodsReceiptsTable.id, id))
+        .where(and(eq(goodsReceiptsTable.id, id), eq(goodsReceiptsTable.status, "ISSUED")))
         .returning({ id: goodsReceiptsTable.id });
       if (updated === undefined) {
-        throw new Error(`Goods receipt ${id} vanished while settling a payment`);
+        throw new Error(`Issued goods receipt ${id} vanished while settling a payment`);
       }
     },
 

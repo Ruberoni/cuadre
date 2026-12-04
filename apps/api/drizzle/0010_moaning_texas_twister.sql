@@ -1,13 +1,19 @@
+-- Backfill of the payable balance for goods receipts that were already issued. The totals mirror
+-- `computeDocumentTotals` (ADR-005): line total = unit cost * quantity, IVA on the taxable base of
+-- each rate (16% general, 8% reduced) with half-away-from-zero rounding. `TAX_RATE_PERCENT` lives in
+-- `packages/shared-kernel`; if those percentages change, this one-time migration stays as history.
 ALTER TABLE "purchasing"."goods_receipts" ADD COLUMN "outstanding_balance_minor" bigint;--> statement-breakpoint
 DO $$
 BEGIN
   IF EXISTS (
     SELECT 1
     FROM "purchasing"."goods_receipt_lines" AS line
+    INNER JOIN "purchasing"."goods_receipts" AS receipt
+      ON receipt.id = line.goods_receipt_id AND receipt.status = 'ISSUED'
     LEFT JOIN "catalog"."products" AS product ON product.id = line.product_id
     WHERE product.id IS NULL
   ) THEN
-    RAISE EXCEPTION 'Cannot backfill goods receipt balances: a receipt line references a missing product';
+    RAISE EXCEPTION 'Cannot backfill goods receipt balances: an issued receipt line references a missing product';
   END IF;
 END $$;--> statement-breakpoint
 WITH "line_totals" AS (
