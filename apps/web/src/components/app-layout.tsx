@@ -4,6 +4,7 @@ import {
   GOODS_RECEIPT_ROLES,
   INVOICE_ROLES,
   KARDEX_ROLES,
+  PAYMENT_ROLES,
   PRODUCT_ROLES,
   PURCHASE_ORDER_ROLES,
   RECEIPT_ROLES,
@@ -89,7 +90,8 @@ type NavRoute =
   | "/clientes"
   | "/pedidos"
   | "/facturas"
-  | "/cobros";
+  | "/cobros"
+  | "/pagos";
 
 // Grouped sidebar items for screens that exist, each with the roles that see it (PLAN → Roles).
 const NAV_GROUPS: readonly NavGroup<NavRoute>[] = [
@@ -116,6 +118,7 @@ const NAV_GROUPS: readonly NavGroup<NavRoute>[] = [
         label: shellMessages.goodsReceipts,
         roles: GOODS_RECEIPT_ROLES.read,
       },
+      { to: "/pagos", label: shellMessages.payments, roles: PAYMENT_ROLES.read },
     ],
   },
   {
@@ -149,6 +152,7 @@ function defaultSearchFor(to: NavRoute) {
     case "/pedidos":
     case "/facturas":
     case "/cobros":
+    case "/pagos":
       return defaultPagedSearch;
     case "/kardex":
       return defaultKardexSearch;

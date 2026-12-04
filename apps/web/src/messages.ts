@@ -9,6 +9,7 @@ import type {
   InvoiceIssueCode,
   PartnerField,
   PartnerIssueCode,
+  PaymentIssueCode,
   ProductField,
   ProductIssueCode,
   PurchaseOrderIssueCode,
@@ -72,6 +73,9 @@ export const errorMessages: Record<
   INVOICE_ALREADY_EXISTS: () => "Este pedido ya tiene una factura registrada.",
   INVOICE_NOT_ISSUED: () => "Solo se pueden cobrar facturas emitidas.",
   RECEIPT_EXCEEDS_BALANCE: () => "El monto aplicado supera el saldo pendiente de la factura.",
+  PAYMENT_EXCEEDS_BALANCE: () =>
+    "El monto aplicado supera el saldo pendiente de la recepción de mercancía.",
+  GOODS_RECEIPT_NOT_ISSUED: () => "Solo se pueden pagar recepciones de mercancía emitidas.",
   NOT_FOUND: () => "No se encontró lo que se buscaba.",
   // Products handoff (#7): default screen is Productos; module-specific alerts override below.
   FORBIDDEN: () => "Solo un administrador puede crear o editar productos.",
@@ -200,6 +204,7 @@ export const shellMessages = {
   salesOrders: "Pedidos",
   invoices: "Facturas",
   receipts: "Cobros",
+  payments: "Pagos",
   headerRatePrefix: (date: string) => `Tasa BCV ${date}`,
   noRateBadge: "Sin tasa BCV",
   registerRateLink: "Registrar tasa",
@@ -697,10 +702,12 @@ export const goodsReceiptsMessages = {
     currency: "Moneda",
     status: "Estado",
     total: "Total",
+    outstandingBalance: "Saldo pendiente",
   },
   pager: (from: number, to: number, total: number) => `${from}–${to} de ${total} recepciones`,
   previousPage: "Página anterior",
   nextPage: "Página siguiente",
+  emptyCell: "—",
   saved: "Borrador guardado.",
   deleted: "Borrador eliminado.",
   issued: "Recepción de mercancía emitida.",
@@ -723,6 +730,7 @@ export const goodsReceiptsMessages = {
       `${date} — ${supplier} (${total})`,
     supplier: "Proveedor",
     currency: "Moneda",
+    outstandingBalance: "Saldo pendiente",
     documentDate: "Fecha",
     documentDatePlaceholder: "dd/mm/aaaa",
     documentDateHelp: "Formato dd/mm/aaaa. Hoy o una fecha pasada.",
@@ -1184,5 +1192,121 @@ export const receiptsMessages = {
     saveFailed: "No se pudo guardar el borrador. Revisar la conexión e intentar de nuevo.",
     deleteFailed: "No se pudo eliminar el borrador. Revisar la conexión e intentar de nuevo.",
     issueFailed: "No se pudo emitir el cobro. Revisar la conexión e intentar de nuevo.",
+  },
+} as const;
+
+export const paymentFieldMessages: Record<
+  "goodsReceiptId" | "documentDate" | "currency" | "amountMinor",
+  Partial<Record<PaymentIssueCode, string>>
+> = {
+  goodsReceiptId: {
+    REQUIRED: "Falta la recepción de mercancía.",
+    NOT_FOUND: "La recepción de mercancía seleccionada no existe.",
+    INVALID: "Falta la recepción de mercancía.",
+  },
+  documentDate: purchaseOrderFieldMessages.documentDate,
+  currency: purchaseOrderFieldMessages.currency,
+  amountMinor: {
+    REQUIRED: "Falta el monto.",
+    INVALID: PRICE_NOT_A_NUMBER,
+    OUT_OF_RANGE: PRICE_NOT_A_NUMBER,
+    NOT_POSITIVE: "El monto debe ser mayor que 0.",
+  },
+};
+
+export function paymentFieldMessage(field: string, code: string): string | undefined {
+  const leaf = field.includes(".") ? (field.split(".").at(-1) ?? field) : field;
+  const messages: Partial<Record<string, Partial<Record<string, string>>>> = paymentFieldMessages;
+  return messages[leaf]?.[code];
+}
+
+export const paymentsMessages = {
+  pageTitle: "Pagos",
+  newPageTitle: "Nuevo pago",
+  detailPageTitle: "Pago",
+  newPayment: "Registrar pago",
+  recordPaymentAction: "Registrar pago",
+  tableCaption: "Pagos, ordenados por fecha más reciente",
+  columns: {
+    documentDate: "Fecha",
+    supplier: "Proveedor",
+    supplierInvoiceNumber: "N.º de factura del proveedor",
+    currency: "Moneda",
+    amount: "Monto",
+    appliedAmount: "Aplicado",
+    status: "Estado",
+  },
+  pager: (from: number, to: number, total: number) => `${from}–${to} de ${total} pagos`,
+  previousPage: "Página anterior",
+  nextPage: "Página siguiente",
+  saved: "Borrador guardado.",
+  deleted: "Borrador eliminado.",
+  issued: "Pago emitido.",
+  empty: {
+    title: "Aún no hay pagos",
+    description: "Registra un pago contra una recepción de mercancía emitida con saldo pendiente.",
+    readOnlyDescription: "Compras o un administrador debe registrarlos.",
+  },
+  goodsReceiptSection: {
+    heading: "Pagos",
+    empty: "Aún no hay pagos registrados para esta recepción.",
+    loadError: "No se pudieron cargar los pagos de la recepción.",
+  },
+  noEligibleGoodsReceipts: "No hay recepciones emitidas con saldo pendiente.",
+  loadError: "No se pudo cargar la lista de pagos. Revisar la conexión e intentar de nuevo.",
+  detailLoadError: "No se pudo cargar el pago. Revisar la conexión e intentar de nuevo.",
+  notFound: "No se encontró el pago.",
+  retry: "Reintentar",
+  emptyCell: "—",
+  form: {
+    goodsReceipt: "Recepción de mercancía",
+    goodsReceiptPlaceholder: "Seleccionar recepción emitida…",
+    goodsReceiptOption: (invoiceNumber: string, supplier: string, balance: string) =>
+      `${invoiceNumber} — ${supplier} (Saldo: ${balance})`,
+    supplier: "Proveedor",
+    outstandingBalance: "Saldo pendiente",
+    documentDate: "Fecha",
+    documentDatePlaceholder: "dd/mm/aaaa",
+    documentDateHelp: "Formato dd/mm/aaaa. Hoy o una fecha pasada.",
+    currency: "Moneda",
+    currencies: {
+      USD: "USD ($)",
+      VES: "VES (Bs.)",
+    },
+    amount: "Monto",
+    amountHelp: "Monto pagado al proveedor.",
+    frozenRate: "Tasa BCV (congelada)",
+    appliedAmount: "Monto aplicado a la recepción",
+    submit: "Guardar borrador",
+    submitting: "Guardando…",
+    issue: "Emitir",
+    issuing: "Emitiendo…",
+    issueDirtyHint: "Guardar borrador antes de emitir.",
+    delete: "Eliminar borrador",
+    deleting: "Eliminando…",
+    cancel: "Cancelar",
+    back: "Volver",
+    issueDialog: {
+      title: "¿Emitir pago?",
+      description:
+        "Al emitirlo se congelará la tasa BCV para la fecha del pago, se reducirá el saldo pendiente de la recepción de mercancía y el pago no podrá editarse ni eliminarse. Esta acción no se puede deshacer.",
+      confirm: "Emitir",
+      cancel: "Cancelar",
+    },
+    deleteDialog: {
+      title: "¿Eliminar este borrador?",
+      description: "Esta acción elimina el borrador del pago y no se puede deshacer.",
+      confirm: "Eliminar",
+      cancel: "Cancelar",
+    },
+  },
+  errors: {
+    FORBIDDEN_READ: "Solo un administrador o compras puede ver pagos.",
+    FORBIDDEN_WRITE: "Solo un administrador o compras puede gestionar pagos.",
+    FORBIDDEN: "Solo un administrador o compras puede gestionar pagos.",
+    DOCUMENT_NOT_DRAFT: "Este pago ya fue emitido y no se puede editar ni eliminar.",
+    saveFailed: "No se pudo guardar el borrador. Revisar la conexión e intentar de nuevo.",
+    deleteFailed: "No se pudo eliminar el borrador. Revisar la conexión e intentar de nuevo.",
+    issueFailed: "No se pudo emitir el pago. Revisar la conexión e intentar de nuevo.",
   },
 } as const;
