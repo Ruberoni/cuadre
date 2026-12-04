@@ -1,5 +1,5 @@
 import type { DocumentTotals, Money, Rate, Result } from "@cuadre/shared-kernel";
-import type { DbTransaction } from "../../../db/client.ts";
+import type { DbExecutor, DbTransaction } from "../../../db/client.ts";
 import {
   calculateInvoiceVesEquivalent,
   calculateIssuedInvoiceTotals,
@@ -102,6 +102,17 @@ export function enrichInvoiceSummary(
   };
 }
 
+export type InvoiceForReceipt = {
+  readonly id: string;
+  readonly invoiceNumber: string | null;
+  readonly status: StoredInvoice["status"];
+  readonly currency: StoredInvoice["currency"];
+  readonly customerId: string;
+  readonly customerLegalName: string | null;
+  readonly customerRif: string | null;
+  readonly outstandingBalance: Money | null;
+};
+
 export type InvoiceRepository = {
   insert(invoice: ValidatedDraftInvoice): Promise<Result<StoredInvoice, "INVOICE_ALREADY_EXISTS">>;
   updateDraft(
@@ -135,6 +146,15 @@ export type InvoiceRepository = {
     >
   >;
   findInvoiceNumbersByIds(ids: readonly string[]): Promise<Map<string, string>>;
+  findInvoiceForReceipt(id: string, tx?: DbExecutor): Promise<InvoiceForReceipt | null>;
+  findInvoicesForReceiptsByIds(ids: readonly string[]): Promise<Map<string, InvoiceForReceipt>>;
+  listIssuedInvoicesForReceipts(): Promise<readonly InvoiceForReceipt[]>;
+  lockInvoiceForReceipt(id: string, tx: DbTransaction): Promise<InvoiceForReceipt | null>;
+  updateInvoiceOutstandingBalance(
+    id: string,
+    newBalanceMinor: number,
+    tx: DbTransaction,
+  ): Promise<void>;
   list(params: InvoiceListParams): Promise<{ items: StoredInvoice[]; total: number }>;
   count(): Promise<number>;
 };

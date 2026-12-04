@@ -12,6 +12,7 @@ import type {
   ProductField,
   ProductIssueCode,
   PurchaseOrderIssueCode,
+  ReceiptIssueCode,
   Role,
   SalesOrderIssueCode,
   StockMovementReferenceType,
@@ -69,6 +70,8 @@ export const errorMessages: Record<
       : `No hay existencia suficiente del producto ${sku} para emitir la factura.`,
   SALES_ORDER_NOT_ISSUED: () => "Solo se pueden facturar pedidos emitidos.",
   INVOICE_ALREADY_EXISTS: () => "Este pedido ya tiene una factura registrada.",
+  INVOICE_NOT_ISSUED: () => "Solo se pueden cobrar facturas emitidas.",
+  RECEIPT_EXCEEDS_BALANCE: () => "El monto aplicado supera el saldo pendiente de la factura.",
   NOT_FOUND: () => "No se encontró lo que se buscaba.",
   // Products handoff (#7): default screen is Productos; module-specific alerts override below.
   FORBIDDEN: () => "Solo un administrador puede crear o editar productos.",
@@ -196,6 +199,7 @@ export const shellMessages = {
   customers: "Clientes",
   salesOrders: "Pedidos",
   invoices: "Facturas",
+  receipts: "Cobros",
   headerRatePrefix: (date: string) => `Tasa BCV ${date}`,
   noRateBadge: "Sin tasa BCV",
   registerRateLink: "Registrar tasa",
@@ -1059,4 +1063,126 @@ export const kardexMessages = {
   notFound: "No se encontró el producto seleccionado.",
   forbidden: "Solo un administrador, compras o almacén puede ver el kardex.",
   retry: "Reintentar",
+} as const;
+
+export const receiptFieldMessages: Record<
+  "invoiceId" | "documentDate" | "currency" | "amountMinor",
+  Partial<Record<ReceiptIssueCode, string>>
+> = {
+  invoiceId: {
+    REQUIRED: "Falta la factura.",
+    NOT_FOUND: "La factura seleccionada no existe.",
+    INVALID: "Falta la factura.",
+  },
+  documentDate: purchaseOrderFieldMessages.documentDate,
+  currency: purchaseOrderFieldMessages.currency,
+  amountMinor: {
+    REQUIRED: "Falta el monto.",
+    INVALID: PRICE_NOT_A_NUMBER,
+    OUT_OF_RANGE: PRICE_NOT_A_NUMBER,
+    NOT_POSITIVE: "El monto debe ser mayor que 0.",
+  },
+};
+
+export function receiptFieldMessage(field: string, code: string): string | undefined {
+  const leaf = field.includes(".") ? (field.split(".").at(-1) ?? field) : field;
+  const messages: Partial<Record<string, Partial<Record<string, string>>>> = receiptFieldMessages;
+  return messages[leaf]?.[code];
+}
+
+export const receiptsMessages = {
+  pageTitle: "Cobros",
+  newPageTitle: "Nuevo cobro",
+  detailPageTitle: "Cobro",
+  newReceipt: "Nuevo cobro",
+  recordReceiptAction: "Registrar cobro",
+  tableCaption: "Cobros, ordenados por fecha más reciente",
+  columns: {
+    documentDate: "Fecha",
+    invoiceNumber: "Factura",
+    customer: "Cliente",
+    currency: "Moneda",
+    amount: "Monto",
+    appliedAmount: "Aplicado",
+    igtf: "IGTF",
+    totalPaid: "Total pagado",
+    status: "Estado",
+  },
+  pager: (from: number, to: number, total: number) => `${from}–${to} de ${total} cobros`,
+  previousPage: "Página anterior",
+  nextPage: "Página siguiente",
+  saved: "Borrador guardado.",
+  deleted: "Borrador eliminado.",
+  issued: "Cobro emitido.",
+  empty: {
+    title: "Aún no hay cobros",
+    description: "Registra un cobro contra una factura emitida con saldo pendiente.",
+    readOnlyDescription: "Ventas o un administrador debe registrarlos.",
+  },
+  invoiceSection: {
+    heading: "Cobros",
+    empty: "Aún no hay cobros registrados para esta factura.",
+    loadError: "No se pudieron cargar los cobros de la factura.",
+  },
+  noEligibleInvoices: "No hay facturas emitidas con saldo pendiente.",
+  loadError: "No se pudo cargar la lista de cobros. Revisar la conexión e intentar de nuevo.",
+  detailLoadError: "No se pudo cargar el cobro. Revisar la conexión e intentar de nuevo.",
+  notFound: "No se encontró el cobro.",
+  retry: "Reintentar",
+  emptyCell: "—",
+  usdIgtfHint:
+    "Los cobros en dólares (USD) incluyen 3 % de IGTF adicional que no reduce el saldo pendiente.",
+  form: {
+    invoice: "Factura",
+    invoicePlaceholder: "Seleccionar factura emitida…",
+    invoiceOption: (invoiceNumber: string, customer: string, balance: string) =>
+      `${invoiceNumber} — ${customer} (Saldo: ${balance})`,
+    customer: "Cliente",
+    outstandingBalance: "Saldo pendiente",
+    documentDate: "Fecha",
+    documentDatePlaceholder: "dd/mm/aaaa",
+    documentDateHelp: "Formato dd/mm/aaaa. Hoy o una fecha pasada.",
+    currency: "Moneda",
+    currencies: {
+      USD: "USD ($)",
+      VES: "VES (Bs.)",
+    },
+    amount: "Monto",
+    amountHelp: "Monto recibido antes de IGTF.",
+    frozenRate: "Tasa BCV (congelada)",
+    appliedAmount: "Monto aplicado a la factura",
+    igtf: (ratePercent: number) => `IGTF (${ratePercent} %)`,
+    totalPaid: "Total pagado por el cliente",
+    submit: "Guardar borrador",
+    submitting: "Guardando…",
+    issue: "Emitir",
+    issuing: "Emitiendo…",
+    issueDirtyHint: "Guardar borrador antes de emitir.",
+    delete: "Eliminar borrador",
+    deleting: "Eliminando…",
+    cancel: "Cancelar",
+    back: "Volver",
+    issueDialog: {
+      title: "¿Emitir cobro?",
+      description:
+        "Al emitirlo se congelará la tasa BCV para la fecha del cobro, se calculará el IGTF si corresponde, se reducirá el saldo pendiente de la factura y el cobro no podrá editarse ni eliminarse. Esta acción no se puede deshacer.",
+      confirm: "Emitir",
+      cancel: "Cancelar",
+    },
+    deleteDialog: {
+      title: "¿Eliminar este borrador?",
+      description: "Esta acción elimina el borrador del cobro y no se puede deshacer.",
+      confirm: "Eliminar",
+      cancel: "Cancelar",
+    },
+  },
+  errors: {
+    FORBIDDEN_READ: "Solo un administrador o ventas puede ver cobros.",
+    FORBIDDEN_WRITE: "Solo un administrador o ventas puede gestionar cobros.",
+    FORBIDDEN: "Solo un administrador o ventas puede gestionar cobros.",
+    DOCUMENT_NOT_DRAFT: "Este cobro ya fue emitido y no se puede editar ni eliminar.",
+    saveFailed: "No se pudo guardar el borrador. Revisar la conexión e intentar de nuevo.",
+    deleteFailed: "No se pudo eliminar el borrador. Revisar la conexión e intentar de nuevo.",
+    issueFailed: "No se pudo emitir el cobro. Revisar la conexión e intentar de nuevo.",
+  },
 } as const;

@@ -34,6 +34,7 @@ const envSchema = z
       .trim()
       .min(1, "BUSINESS_ADDRESS must not be empty.")
       .default(DEV_BUSINESS_ADDRESS),
+    IGTF_RATE_PERCENT: z.coerce.number().int().min(0).max(100).default(3),
   })
   .superRefine((env, context) => {
     const rifResult = parseRif(env.BUSINESS_RIF);

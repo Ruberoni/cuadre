@@ -35,6 +35,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { InvoiceReceiptsSection } from "@/features/billing/invoice-receipts-section";
 import { type FieldErrors, mapValidationIssues, validateDocumentDate } from "@/lib/document-form";
 import { formatDate, formatMoney, formatQuantity, todayCaracas } from "@/lib/format";
 import { defaultPagedSearch } from "@/lib/search";
@@ -140,7 +141,7 @@ export function InvoiceEditor({
   }
 
   if (initialInvoice !== undefined && (initialInvoice.status === "ISSUED" || !canWrite)) {
-    return <ReadOnlyInvoice invoice={initialInvoice} />;
+    return <ReadOnlyInvoice invoice={initialInvoice} canWrite={canWrite} />;
   }
 
   const previewOrder: SalesOrder | undefined = selectedOrderQuery.data;
@@ -540,7 +541,7 @@ export function InvoiceEditor({
   );
 }
 
-function ReadOnlyInvoice({ invoice }: { invoice: Invoice }) {
+function ReadOnlyInvoice({ invoice, canWrite }: { invoice: Invoice; canWrite: boolean }) {
   const m = invoicesMessages.form;
   const isIssued = invoice.status === "ISSUED";
   return (
@@ -683,6 +684,8 @@ function ReadOnlyInvoice({ invoice }: { invoice: Invoice }) {
           </div>
         )}
       </div>
+
+      <InvoiceReceiptsSection invoice={invoice} canWrite={canWrite} />
 
       <div className="print:hidden">
         <Button asChild variant="outline">

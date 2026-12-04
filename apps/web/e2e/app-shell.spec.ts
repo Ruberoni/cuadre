@@ -26,8 +26,9 @@ test.describe("app shell", () => {
       "Clientes",
       "Pedidos",
       "Facturas",
+      "Cobros",
     ],
-    sales: ["Productos", "Tasas BCV", "Clientes", "Pedidos", "Facturas"],
+    sales: ["Productos", "Tasas BCV", "Clientes", "Pedidos", "Facturas", "Cobros"],
     purchasing: [
       "Productos",
       "Tasas BCV",
@@ -69,7 +70,7 @@ test.describe("app shell", () => {
     await page.goto("/productos");
 
     const nav = page.getByRole("navigation", { name: "Principal" });
-    await expect(nav.getByRole("link")).toHaveCount(9);
+    await expect(nav.getByRole("link")).toHaveCount(10);
     await expect(nav.getByRole("link")).toHaveText([
       "Productos",
       "Tasas BCV",
@@ -80,6 +81,7 @@ test.describe("app shell", () => {
       "Clientes",
       "Pedidos",
       "Facturas",
+      "Cobros",
     ]);
     await expect(nav.getByRole("link", { name: "Productos" })).toHaveAttribute(
       "aria-current",
