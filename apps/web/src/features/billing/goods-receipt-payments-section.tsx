@@ -53,7 +53,9 @@ export function GoodsReceiptPaymentsSection({ receipt }: { receipt: GoodsReceipt
       ) : paymentsQuery.data !== undefined ? (
         <div className="overflow-hidden rounded-md border border-border">
           <Table>
-            <caption className="sr-only">Pagos registrados para la recepción de mercancía</caption>
+            <caption className="sr-only">
+              {paymentsMessages.goodsReceiptSection.tableCaption}
+            </caption>
             <TableHeader>
               <TableRow className="hover:bg-muted">
                 <TableHead>{paymentsMessages.columns.documentDate}</TableHead>

@@ -1249,6 +1249,7 @@ export const paymentsMessages = {
   },
   goodsReceiptSection: {
     heading: "Pagos",
+    tableCaption: "Pagos registrados para la recepción de mercancía",
     empty: "Aún no hay pagos registrados para esta recepción.",
     loadError: "No se pudieron cargar los pagos de la recepción.",
   },
