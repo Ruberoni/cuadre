@@ -38,6 +38,8 @@ export const goodsReceiptsTable = purchasingSchema.table(
     status: text("status").$type<DocumentStatus>().notNull().default("DRAFT"),
     /** Exact BCV rate frozen at issue time (ADR-005); null while Draft. */
     frozenRate: numeric("frozen_rate", { precision: 20, scale: 8 }),
+    /** Payable balance in the receipt's currency (total including IVA) opened at issue; null while Draft. */
+    outstandingBalanceMinor: bigint("outstanding_balance_minor", { mode: "number" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -48,6 +50,10 @@ export const goodsReceiptsTable = purchasingSchema.table(
     check(
       "goods_receipts_frozen_rate_matches_status",
       sql`(${table.status} = 'DRAFT' and ${table.frozenRate} is null) or (${table.status} = 'ISSUED' and ${table.frozenRate} is not null and ${table.frozenRate} > 0)`,
+    ),
+    check(
+      "goods_receipts_outstanding_balance_matches_status",
+      sql`(${table.status} = 'DRAFT' and ${table.outstandingBalanceMinor} is null) or (${table.status} = 'ISSUED' and ${table.outstandingBalanceMinor} is not null and ${table.outstandingBalanceMinor} >= 0)`,
     ),
     check(
       "goods_receipts_supplier_invoice_number_not_blank",

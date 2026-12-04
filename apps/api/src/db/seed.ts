@@ -27,6 +27,7 @@ export async function runSeed(
   salesOrders: number;
   invoices: number;
   receipts: number;
+  payments: number;
 }> {
   // The seeded users have a published test password: never on a production database.
   if (config.NODE_ENV === "production") throw new Error("Refusing to seed in production.");
@@ -55,6 +56,7 @@ export async function runSeed(
     const billing = createBillingModule({
       db,
       sales,
+      purchasing,
       exchangeRates: exchangeRatesModule,
       igtfRatePercent: config.IGTF_RATE_PERCENT,
     });
@@ -68,7 +70,7 @@ export async function runSeed(
     const { salesOrders, invoices } = usersOnly
       ? { salesOrders: 0, invoices: 0 }
       : await sales.seed();
-    const receipts = usersOnly ? 0 : await billing.seed();
+    const { receipts, payments } = usersOnly ? { receipts: 0, payments: 0 } : await billing.seed();
     return {
       users,
       products,
@@ -79,6 +81,7 @@ export async function runSeed(
       salesOrders,
       invoices,
       receipts,
+      payments,
     };
   } finally {
     await close();
@@ -98,8 +101,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     salesOrders,
     invoices,
     receipts,
+    payments,
   } = await runSeed(loadConfig(), { usersOnly });
   console.log(
-    `Seeded ${users} new users${usersOnly ? "" : `, ${products} new products, ${exchangeRates} new exchange rates, ${partners} new partners, ${purchaseOrders} new purchase orders, ${goodsReceipts} new goods receipts, ${salesOrders} new sales orders, ${invoices} new invoices, and ${receipts} new receipts`}.`,
+    `Seeded ${users} new users${usersOnly ? "" : `, ${products} new products, ${exchangeRates} new exchange rates, ${partners} new partners, ${purchaseOrders} new purchase orders, ${goodsReceipts} new goods receipts, ${salesOrders} new sales orders, ${invoices} new invoices, ${receipts} new receipts, and ${payments} new payments`}.`,
   );
 }

@@ -82,6 +82,13 @@ function toGoodsReceiptDto(enriched: EnrichedGoodsReceipt): GoodsReceipt {
             minorUnits: enriched.vesTotalEquivalent.minorUnits,
             currency: enriched.vesTotalEquivalent.currency,
           },
+    outstandingBalance:
+      receipt.outstandingBalance === null
+        ? null
+        : {
+            minorUnits: receipt.outstandingBalance.minorUnits,
+            currency: receipt.outstandingBalance.currency,
+          },
   };
 }
 
@@ -97,6 +104,13 @@ function toGoodsReceiptSummaryDto(enriched: EnrichedGoodsReceiptSummary): GoodsR
     status: receipt.status,
     lineCount: receipt.lines.length,
     totals: toDocumentTotalsDto(enriched.totals),
+    outstandingBalance:
+      receipt.outstandingBalance === null
+        ? null
+        : {
+            minorUnits: receipt.outstandingBalance.minorUnits,
+            currency: receipt.outstandingBalance.currency,
+          },
   };
 }
 

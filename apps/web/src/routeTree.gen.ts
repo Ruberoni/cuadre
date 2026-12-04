@@ -23,6 +23,9 @@ import { Route as AppKardexIndexRouteImport } from './routes/_app/kardex/index'
 import { Route as AppOrdenesDeCompraIndexRouteImport } from './routes/_app/ordenes-de-compra/index'
 import { Route as AppOrdenesDeCompraIdRouteImport } from './routes/_app/ordenes-de-compra/$id'
 import { Route as AppOrdenesDeCompraNuevaRouteImport } from './routes/_app/ordenes-de-compra/nueva'
+import { Route as AppPagosIndexRouteImport } from './routes/_app/pagos/index'
+import { Route as AppPagosIdRouteImport } from './routes/_app/pagos/$id'
+import { Route as AppPagosNuevoRouteImport } from './routes/_app/pagos/nuevo'
 import { Route as AppPedidosIndexRouteImport } from './routes/_app/pedidos/index'
 import { Route as AppPedidosIdRouteImport } from './routes/_app/pedidos/$id'
 import { Route as AppPedidosNuevoRouteImport } from './routes/_app/pedidos/nuevo'
@@ -103,6 +106,21 @@ const AppOrdenesDeCompraNuevaRoute = AppOrdenesDeCompraNuevaRouteImport.update({
   path: '/ordenes-de-compra/nueva',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPagosIndexRoute = AppPagosIndexRouteImport.update({
+  id: '/pagos/',
+  path: '/pagos/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPagosIdRoute = AppPagosIdRouteImport.update({
+  id: '/pagos/$id',
+  path: '/pagos/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPagosNuevoRoute = AppPagosNuevoRouteImport.update({
+  id: '/pagos/nuevo',
+  path: '/pagos/nuevo',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPedidosIndexRoute = AppPedidosIndexRouteImport.update({
   id: '/pedidos/',
   path: '/pedidos/',
@@ -166,6 +184,8 @@ export interface FileRoutesByFullPath {
   '/facturas/nueva': typeof AppFacturasNuevaRoute
   '/ordenes-de-compra/$id': typeof AppOrdenesDeCompraIdRoute
   '/ordenes-de-compra/nueva': typeof AppOrdenesDeCompraNuevaRoute
+  '/pagos/$id': typeof AppPagosIdRoute
+  '/pagos/nuevo': typeof AppPagosNuevoRoute
   '/pedidos/$id': typeof AppPedidosIdRoute
   '/pedidos/nuevo': typeof AppPedidosNuevoRoute
   '/productos/nuevo': typeof AppProductosNuevoRoute
@@ -176,6 +196,7 @@ export interface FileRoutesByFullPath {
   '/facturas/': typeof AppFacturasIndexRoute
   '/kardex/': typeof AppKardexIndexRoute
   '/ordenes-de-compra/': typeof AppOrdenesDeCompraIndexRoute
+  '/pagos/': typeof AppPagosIndexRoute
   '/pedidos/': typeof AppPedidosIndexRoute
   '/productos/': typeof AppProductosIndexRoute
   '/proveedores/': typeof AppProveedoresIndexRoute
@@ -191,6 +212,8 @@ export interface FileRoutesByTo {
   '/facturas/nueva': typeof AppFacturasNuevaRoute
   '/ordenes-de-compra/$id': typeof AppOrdenesDeCompraIdRoute
   '/ordenes-de-compra/nueva': typeof AppOrdenesDeCompraNuevaRoute
+  '/pagos/$id': typeof AppPagosIdRoute
+  '/pagos/nuevo': typeof AppPagosNuevoRoute
   '/pedidos/$id': typeof AppPedidosIdRoute
   '/pedidos/nuevo': typeof AppPedidosNuevoRoute
   '/productos/nuevo': typeof AppProductosNuevoRoute
@@ -201,6 +224,7 @@ export interface FileRoutesByTo {
   '/facturas': typeof AppFacturasIndexRoute
   '/kardex': typeof AppKardexIndexRoute
   '/ordenes-de-compra': typeof AppOrdenesDeCompraIndexRoute
+  '/pagos': typeof AppPagosIndexRoute
   '/pedidos': typeof AppPedidosIndexRoute
   '/productos': typeof AppProductosIndexRoute
   '/proveedores': typeof AppProveedoresIndexRoute
@@ -218,6 +242,8 @@ export interface FileRoutesById {
   '/_app/facturas/nueva': typeof AppFacturasNuevaRoute
   '/_app/ordenes-de-compra/$id': typeof AppOrdenesDeCompraIdRoute
   '/_app/ordenes-de-compra/nueva': typeof AppOrdenesDeCompraNuevaRoute
+  '/_app/pagos/$id': typeof AppPagosIdRoute
+  '/_app/pagos/nuevo': typeof AppPagosNuevoRoute
   '/_app/pedidos/$id': typeof AppPedidosIdRoute
   '/_app/pedidos/nuevo': typeof AppPedidosNuevoRoute
   '/_app/productos/nuevo': typeof AppProductosNuevoRoute
@@ -228,6 +254,7 @@ export interface FileRoutesById {
   '/_app/facturas/': typeof AppFacturasIndexRoute
   '/_app/kardex/': typeof AppKardexIndexRoute
   '/_app/ordenes-de-compra/': typeof AppOrdenesDeCompraIndexRoute
+  '/_app/pagos/': typeof AppPagosIndexRoute
   '/_app/pedidos/': typeof AppPedidosIndexRoute
   '/_app/productos/': typeof AppProductosIndexRoute
   '/_app/proveedores/': typeof AppProveedoresIndexRoute
@@ -245,6 +272,8 @@ export interface FileRouteTypes {
     | '/facturas/nueva'
     | '/ordenes-de-compra/$id'
     | '/ordenes-de-compra/nueva'
+    | '/pagos/$id'
+    | '/pagos/nuevo'
     | '/pedidos/$id'
     | '/pedidos/nuevo'
     | '/productos/nuevo'
@@ -255,6 +284,7 @@ export interface FileRouteTypes {
     | '/facturas/'
     | '/kardex/'
     | '/ordenes-de-compra/'
+    | '/pagos/'
     | '/pedidos/'
     | '/productos/'
     | '/proveedores/'
@@ -270,6 +300,8 @@ export interface FileRouteTypes {
     | '/facturas/nueva'
     | '/ordenes-de-compra/$id'
     | '/ordenes-de-compra/nueva'
+    | '/pagos/$id'
+    | '/pagos/nuevo'
     | '/pedidos/$id'
     | '/pedidos/nuevo'
     | '/productos/nuevo'
@@ -280,6 +312,7 @@ export interface FileRouteTypes {
     | '/facturas'
     | '/kardex'
     | '/ordenes-de-compra'
+    | '/pagos'
     | '/pedidos'
     | '/productos'
     | '/proveedores'
@@ -296,6 +329,8 @@ export interface FileRouteTypes {
     | '/_app/facturas/nueva'
     | '/_app/ordenes-de-compra/$id'
     | '/_app/ordenes-de-compra/nueva'
+    | '/_app/pagos/$id'
+    | '/_app/pagos/nuevo'
     | '/_app/pedidos/$id'
     | '/_app/pedidos/nuevo'
     | '/_app/productos/nuevo'
@@ -306,6 +341,7 @@ export interface FileRouteTypes {
     | '/_app/facturas/'
     | '/_app/kardex/'
     | '/_app/ordenes-de-compra/'
+    | '/_app/pagos/'
     | '/_app/pedidos/'
     | '/_app/productos/'
     | '/_app/proveedores/'
@@ -419,6 +455,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrdenesDeCompraNuevaRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/pagos/': {
+      id: '/_app/pagos/'
+      path: '/pagos'
+      fullPath: '/pagos/'
+      preLoaderRoute: typeof AppPagosIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pagos/$id': {
+      id: '/_app/pagos/$id'
+      path: '/pagos/$id'
+      fullPath: '/pagos/$id'
+      preLoaderRoute: typeof AppPagosIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pagos/nuevo': {
+      id: '/_app/pagos/nuevo'
+      path: '/pagos/nuevo'
+      fullPath: '/pagos/nuevo'
+      preLoaderRoute: typeof AppPagosNuevoRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/pedidos/': {
       id: '/_app/pedidos/'
       path: '/pedidos'
@@ -499,6 +556,8 @@ interface AppRouteChildren {
   AppFacturasNuevaRoute: typeof AppFacturasNuevaRoute
   AppOrdenesDeCompraIdRoute: typeof AppOrdenesDeCompraIdRoute
   AppOrdenesDeCompraNuevaRoute: typeof AppOrdenesDeCompraNuevaRoute
+  AppPagosIdRoute: typeof AppPagosIdRoute
+  AppPagosNuevoRoute: typeof AppPagosNuevoRoute
   AppPedidosIdRoute: typeof AppPedidosIdRoute
   AppPedidosNuevoRoute: typeof AppPedidosNuevoRoute
   AppProductosNuevoRoute: typeof AppProductosNuevoRoute
@@ -509,6 +568,7 @@ interface AppRouteChildren {
   AppFacturasIndexRoute: typeof AppFacturasIndexRoute
   AppKardexIndexRoute: typeof AppKardexIndexRoute
   AppOrdenesDeCompraIndexRoute: typeof AppOrdenesDeCompraIndexRoute
+  AppPagosIndexRoute: typeof AppPagosIndexRoute
   AppPedidosIndexRoute: typeof AppPedidosIndexRoute
   AppProductosIndexRoute: typeof AppProductosIndexRoute
   AppProveedoresIndexRoute: typeof AppProveedoresIndexRoute
@@ -523,6 +583,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppFacturasNuevaRoute: AppFacturasNuevaRoute,
   AppOrdenesDeCompraIdRoute: AppOrdenesDeCompraIdRoute,
   AppOrdenesDeCompraNuevaRoute: AppOrdenesDeCompraNuevaRoute,
+  AppPagosIdRoute: AppPagosIdRoute,
+  AppPagosNuevoRoute: AppPagosNuevoRoute,
   AppPedidosIdRoute: AppPedidosIdRoute,
   AppPedidosNuevoRoute: AppPedidosNuevoRoute,
   AppProductosNuevoRoute: AppProductosNuevoRoute,
@@ -533,6 +595,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppFacturasIndexRoute: AppFacturasIndexRoute,
   AppKardexIndexRoute: AppKardexIndexRoute,
   AppOrdenesDeCompraIndexRoute: AppOrdenesDeCompraIndexRoute,
+  AppPagosIndexRoute: AppPagosIndexRoute,
   AppPedidosIndexRoute: AppPedidosIndexRoute,
   AppProductosIndexRoute: AppProductosIndexRoute,
   AppProveedoresIndexRoute: AppProveedoresIndexRoute,

@@ -1,6 +1,19 @@
 export { API_ERROR_CODES, ApiError, ApiErrorCode, FieldIssue } from "./api-error.ts";
 export { ROLES, Role, SessionUser } from "./auth/session.ts";
 export {
+  CreatePaymentRequest,
+  ListPaymentsQuery,
+  ListPaymentsResponse,
+  PAYMENT_ISSUE_CODES,
+  PAYMENT_ROLES,
+  PAYMENTS_PAGE_SIZE,
+  Payment,
+  PaymentIdParam,
+  type PaymentIssueCode,
+  PaymentSummary,
+  UpdatePaymentRequest,
+} from "./billing/payments.ts";
+export {
   CreateReceiptRequest,
   ListReceiptsQuery,
   ListReceiptsResponse,

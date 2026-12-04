@@ -5,19 +5,25 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import type { Db, DbTransaction } from "../../db/client.ts";
 import { openApiOptions } from "../../http/api-error.ts";
 import type { ExchangeRatesModule } from "../exchange-rates/index.ts";
+import type { PurchasingModule } from "../purchasing/index.ts";
 import type { SalesModule } from "../sales/index.ts";
+import type { PaymentDeps, PaymentGoodsReceiptPort } from "./application/payment-repository.ts";
 import type {
   ReceiptDeps,
   ReceiptExchangeRatesPort,
   ReceiptInvoicePort,
 } from "./application/receipt-repository.ts";
+import { createPaymentRoutes } from "./http/payments.routes.ts";
 import { createReceiptRoutes } from "./http/receipts.routes.ts";
+import { createDrizzlePaymentRepository } from "./infrastructure/drizzle-payment-repository.ts";
 import { createDrizzleReceiptRepository } from "./infrastructure/drizzle-receipt-repository.ts";
+import { seedPayments } from "./infrastructure/seed-payments.ts";
 import { seedReceipts } from "./infrastructure/seed-receipts.ts";
 
 export function createBillingModule({
   db,
   sales,
+  purchasing,
   exchangeRates,
   igtfRatePercent,
   today = todayCaracas,
@@ -31,11 +37,20 @@ export function createBillingModule({
     | "lockInvoiceForReceipt"
     | "updateInvoiceOutstandingBalance"
   >;
+  purchasing: Pick<
+    PurchasingModule,
+    | "findGoodsReceiptForPayment"
+    | "findGoodsReceiptsForPaymentsByIds"
+    | "listIssuedGoodsReceiptsForPayments"
+    | "lockGoodsReceiptForPayment"
+    | "updateGoodsReceiptOutstandingBalance"
+  >;
   exchangeRates: Pick<ExchangeRatesModule, "lookupAndFreezeForDate">;
   igtfRatePercent: number;
   today?: () => string;
 }) {
   const repository = createDrizzleReceiptRepository(db);
+  const paymentRepository = createDrizzlePaymentRepository(db);
 
   const invoicesPort: ReceiptInvoicePort & {
     listIssuedInvoicesForReceipts: SalesModule["listIssuedInvoicesForReceipts"];
@@ -48,6 +63,15 @@ export function createBillingModule({
       sales.updateInvoiceOutstandingBalance(id, newBalanceMinor, tx),
   };
 
+  const goodsReceiptsPort: PaymentGoodsReceiptPort = {
+    findGoodsReceiptForPayment: (id, tx) => purchasing.findGoodsReceiptForPayment(id, tx),
+    findGoodsReceiptsForPaymentsByIds: (ids) => purchasing.findGoodsReceiptsForPaymentsByIds(ids),
+    listIssuedGoodsReceiptsForPayments: () => purchasing.listIssuedGoodsReceiptsForPayments(),
+    lockGoodsReceiptForPayment: (id, tx) => purchasing.lockGoodsReceiptForPayment(id, tx),
+    updateGoodsReceiptOutstandingBalance: (id, newBalanceMinor, tx) =>
+      purchasing.updateGoodsReceiptOutstandingBalance(id, newBalanceMinor, tx),
+  };
+
   const exchangeRatesPort: ReceiptExchangeRatesPort = {
     lookupAndFreezeForDate: (date, tx: DbTransaction) =>
       exchangeRates.lookupAndFreezeForDate(date, tx),
@@ -56,6 +80,11 @@ export function createBillingModule({
   const deps: ReceiptDeps = {
     repository,
     invoices: invoicesPort,
+  };
+
+  const paymentDeps: PaymentDeps = {
+    repository: paymentRepository,
+    goodsReceipts: goodsReceiptsPort,
   };
 
   const resolvedToday = () => {
@@ -69,13 +98,14 @@ export function createBillingModule({
     "/",
     createReceiptRoutes(db, deps, exchangeRatesPort, igtfRatePercent, resolvedToday),
   );
+  routes.route("/", createPaymentRoutes(db, paymentDeps, exchangeRatesPort, resolvedToday));
 
   return {
     /** Mounted by the app under `/api`. */
     routes,
-    /** Loads a realistic demo receipt; safe to run again. */
-    seed: () =>
-      seedReceipts(
+    /** Loads one realistic demo receipt and payment; safe to run again. */
+    seed: async () => {
+      const receipts = await seedReceipts(
         {
           db,
           repository,
@@ -84,6 +114,17 @@ export function createBillingModule({
           igtfRatePercent,
         },
         resolvedToday(),
-      ),
+      );
+      const payments = await seedPayments(
+        {
+          db,
+          repository: paymentRepository,
+          goodsReceipts: goodsReceiptsPort,
+          exchangeRates: exchangeRatesPort,
+        },
+        resolvedToday(),
+      );
+      return { receipts, payments };
+    },
   };
 }

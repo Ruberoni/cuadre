@@ -123,7 +123,7 @@ export async function issueGoodsReceiptUseCase(
       );
       if (!stock.ok) return invalid([{ field: "lines", code: STOCK_FAILURE_CODE[stock.error] }]);
 
-      const updated = await deps.repository.markIssued(receipt.id, frozenRate, tx);
+      const updated = await deps.repository.markIssued(receipt.id, frozenRate, totals.total, tx);
       return ok({ receipt: updated, order, productsById });
     },
   });

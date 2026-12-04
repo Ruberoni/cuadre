@@ -108,6 +108,8 @@ export const GoodsReceipt = z.object({
   lines: z.array(GoodsReceiptLine),
   totals: GoodsReceiptTotals,
   vesTotalEquivalent: MoneyDto.nullable(),
+  /** Payable balance in the receipt's currency once issued; `null` while Draft. */
+  outstandingBalance: MoneyDto.nullable(),
 });
 export type GoodsReceipt = z.infer<typeof GoodsReceipt>;
 
@@ -121,6 +123,8 @@ export const GoodsReceiptSummary = z.object({
   status: z.enum(DOCUMENT_STATUSES),
   lineCount: z.number().int().min(0),
   totals: GoodsReceiptTotals,
+  /** Payable balance in the receipt's currency once issued; `null` while Draft. */
+  outstandingBalance: MoneyDto.nullable(),
 });
 export type GoodsReceiptSummary = z.infer<typeof GoodsReceiptSummary>;
 

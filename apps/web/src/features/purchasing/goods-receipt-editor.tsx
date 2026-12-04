@@ -41,6 +41,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { GoodsReceiptPaymentsSection } from "@/features/billing/goods-receipt-payments-section";
 import { type FieldErrors, mapValidationIssues, validateDocumentDate } from "@/lib/document-form";
 import {
   formatAmount,
@@ -800,6 +801,17 @@ function ReadOnlyGoodsReceipt({ receipt }: { receipt: GoodsReceipt }) {
             {purchaseOrdersMessages.form.currencies[receipt.currency]}
           </dd>
         </div>
+        {receipt.outstandingBalance === null ? null : (
+          <div>
+            <dt className="text-caption text-muted-foreground">{m.outstandingBalance}</dt>
+            <dd className="text-body font-medium tabular-nums">
+              {formatMoney(
+                receipt.outstandingBalance.minorUnits,
+                receipt.outstandingBalance.currency,
+              )}
+            </dd>
+          </div>
+        )}
       </dl>
 
       <section className="flex flex-col gap-3">
@@ -856,6 +868,8 @@ function ReadOnlyGoodsReceipt({ receipt }: { receipt: GoodsReceipt }) {
         }
         vesTotalEquivalent={receipt.vesTotalEquivalent}
       />
+
+      <GoodsReceiptPaymentsSection receipt={receipt} />
 
       <div>
         <Button asChild variant="outline">
