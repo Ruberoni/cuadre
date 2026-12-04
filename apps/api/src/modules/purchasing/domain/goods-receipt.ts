@@ -87,6 +87,8 @@ export type StoredGoodsReceipt = {
   readonly controlNumber: string;
   readonly status: DocumentStatus;
   readonly frozenRate: Rate | null;
+  /** Payable balance in the receipt's currency once issued; `null` while Draft. */
+  readonly outstandingBalance: Money | null;
   readonly lines: readonly StoredGoodsReceiptLine[];
 };
 
@@ -248,6 +250,7 @@ export function reconstituteGoodsReceipt(input: {
   readonly controlNumber: string;
   readonly status: DocumentStatus;
   readonly frozenRate: string | null;
+  readonly outstandingBalanceMinor: number | null;
   readonly lines: readonly StoredGoodsReceiptLine[];
 }): Result<StoredGoodsReceipt, "INVALID_STORED_GOODS_RECEIPT"> {
   const documentDate = parseCalendarDate(input.documentDate);
@@ -262,6 +265,21 @@ export function reconstituteGoodsReceipt(input: {
   if (input.status === "DRAFT" && frozenRate !== null) return err("INVALID_STORED_GOODS_RECEIPT");
   if (input.status === "ISSUED" && frozenRate === null) return err("INVALID_STORED_GOODS_RECEIPT");
 
+  let outstandingBalance: Money | null = null;
+  if (input.outstandingBalanceMinor !== null) {
+    const parsedBalance = money(input.outstandingBalanceMinor, input.currency);
+    if (!parsedBalance.ok || parsedBalance.value.minorUnits < 0) {
+      return err("INVALID_STORED_GOODS_RECEIPT");
+    }
+    outstandingBalance = parsedBalance.value;
+  }
+  if (input.status === "DRAFT" && outstandingBalance !== null) {
+    return err("INVALID_STORED_GOODS_RECEIPT");
+  }
+  if (input.status === "ISSUED" && outstandingBalance === null) {
+    return err("INVALID_STORED_GOODS_RECEIPT");
+  }
+
   return ok({
     id: input.id,
     purchaseOrderId: input.purchaseOrderId,
@@ -272,6 +290,7 @@ export function reconstituteGoodsReceipt(input: {
     controlNumber: input.controlNumber,
     status: input.status,
     frozenRate,
+    outstandingBalance,
     lines: input.lines,
   });
 }

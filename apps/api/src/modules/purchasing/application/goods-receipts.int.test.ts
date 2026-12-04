@@ -355,6 +355,69 @@ describe("purchasing goods receipts (use-case & transactional invariants)", () =
     expect(atunBalance.roundedAverageCostUsd?.minorUnits).toBe(200);
   });
 
+  it("opens the goods receipt's total including IVA as its payable balance on issue (null while Draft)", async () => {
+    const testApp = createTestApp(db, { today: () => TODAY });
+    const { admin, createProduct, recordRate, createIssuedPo } = await setupBase(testApp);
+
+    await recordRate(TODAY, "36.51230000");
+    const product = await createProduct({
+      sku: "HAR-PAN-226",
+      name: "Harina de maíz precocida 1 kg",
+      unitOfMeasure: "UNIT",
+      salePrice: { minorUnits: 22_600, currency: "USD" },
+      taxRate: "GENERAL",
+    });
+    const po = await createIssuedPo({
+      currency: "USD",
+      documentDate: TODAY,
+      lines: [
+        { productId: product.id, quantity: "1", unitCost: { minorUnits: 19_483, currency: "USD" } },
+      ],
+    });
+
+    const createRes = await testApp.app.request("/api/goods-receipts", {
+      method: "POST",
+      headers: { ...admin, "content-type": "application/json" },
+      body: JSON.stringify({
+        purchaseOrderId: po.id,
+        documentDate: TODAY,
+        supplierInvoiceNumber: "F-226",
+        controlNumber: "C-226",
+        lines: [
+          {
+            purchaseOrderLineId: po.lines[0]?.id,
+            quantity: "1",
+            unitCost: { minorUnits: 19_483, currency: "USD" },
+          },
+        ],
+      }),
+    });
+    expect(createRes.status).toBe(201);
+    const draft = (await createRes.json()) as { id: string; outstandingBalance: unknown };
+    expect(draft.outstandingBalance).toBeNull();
+
+    const issueRes = await testApp.app.request(`/api/goods-receipts/${draft.id}/issue`, {
+      method: "POST",
+      headers: admin,
+    });
+    expect(issueRes.status).toBe(200);
+    const issued = (await issueRes.json()) as {
+      totals: { total: { minorUnits: number } };
+      outstandingBalance: { minorUnits: number; currency: string } | null;
+    };
+    expect(issued.totals.total.minorUnits).toBe(22_600);
+    expect(issued.outstandingBalance).toEqual({ minorUnits: 22_600, currency: "USD" });
+
+    const listRes = await testApp.app.request("/api/goods-receipts", { headers: admin });
+    const list = (await listRes.json()) as {
+      items: { id: string; outstandingBalance: { minorUnits: number } | null }[];
+    };
+    expect(list.items.find((item) => item.id === draft.id)?.outstandingBalance).toEqual({
+      minorUnits: 22_600,
+      currency: "USD",
+    });
+  });
+
   it("closes the PO on partial receipt (AC #6), rejects second receipt with GOODS_RECEIPT_ALREADY_EXISTS, and enforces immutability (ADR-013)", async () => {
     const testApp = createTestApp(db, { today: () => TODAY });
     const { admin, createProduct, recordRate, createIssuedPo } = await setupBase(testApp);
