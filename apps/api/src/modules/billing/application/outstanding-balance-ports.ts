@@ -1,6 +1,6 @@
 import type { CalendarDate, Currency, Money } from "@cuadre/shared-kernel";
 
-export type ReceivableInvoiceRecord = {
+type ReceivableInvoiceRecord = {
   readonly id: string;
   readonly invoiceNumber: string;
   readonly documentDate: CalendarDate;
@@ -12,7 +12,7 @@ export type ReceivableInvoiceRecord = {
   readonly outstandingBalance: Money;
 };
 
-export type PayableGoodsReceiptRecord = {
+type PayableGoodsReceiptRecord = {
   readonly id: string;
   readonly supplierInvoiceNumber: string;
   readonly documentDate: CalendarDate;

@@ -4,6 +4,7 @@ import {
   GOODS_RECEIPT_ROLES,
   INVOICE_ROLES,
   KARDEX_ROLES,
+  OUTSTANDING_BALANCES_ROLES,
   PAYMENT_ROLES,
   PRODUCT_ROLES,
   PURCHASE_ORDER_ROLES,
@@ -83,6 +84,7 @@ export function useStatusAnnouncer(): (
 type NavRoute =
   | "/productos"
   | "/tasas-bcv"
+  | "/saldos-pendientes"
   | "/proveedores"
   | "/ordenes-de-compra"
   | "/recepciones-de-mercancia"
@@ -101,6 +103,11 @@ const NAV_GROUPS: readonly NavGroup<NavRoute>[] = [
     items: [
       { to: "/productos", label: shellMessages.products, roles: PRODUCT_ROLES.read },
       { to: "/tasas-bcv", label: shellMessages.exchangeRates, roles: EXCHANGE_RATE_ROLES.read },
+      {
+        to: "/saldos-pendientes",
+        label: shellMessages.outstandingBalances,
+        roles: OUTSTANDING_BALANCES_ROLES.read,
+      },
     ],
   },
   {
@@ -156,6 +163,8 @@ function defaultSearchFor(to: NavRoute) {
       return defaultPagedSearch;
     case "/kardex":
       return defaultKardexSearch;
+    case "/saldos-pendientes":
+      return {};
   }
 }
 

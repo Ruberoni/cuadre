@@ -9,6 +9,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { z } from "zod";
 import { apiRequest, unwrapOrThrow } from "@/api/client";
 import { GOODS_RECEIPTS_KEY } from "@/api/goods-receipts";
+import { OUTSTANDING_BALANCES_KEY } from "@/api/outstanding-balances";
 
 const PAYMENTS_KEY = ["payments"] as const;
 
@@ -91,6 +92,7 @@ export function useIssuePayment(id: string) {
         void queryClient.invalidateQueries({ queryKey: PAYMENTS_KEY });
         void queryClient.invalidateQueries({ queryKey: GOODS_RECEIPTS_KEY });
         void queryClient.invalidateQueries({ queryKey: ["exchange-rates"] });
+        void queryClient.invalidateQueries({ queryKey: OUTSTANDING_BALANCES_KEY });
       }
     },
   });

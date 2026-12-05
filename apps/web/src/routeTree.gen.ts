@@ -35,6 +35,7 @@ import { Route as AppProveedoresIndexRouteImport } from './routes/_app/proveedor
 import { Route as AppRecepcionesDeMercanciaIndexRouteImport } from './routes/_app/recepciones-de-mercancia/index'
 import { Route as AppRecepcionesDeMercanciaIdRouteImport } from './routes/_app/recepciones-de-mercancia/$id'
 import { Route as AppRecepcionesDeMercanciaNuevaRouteImport } from './routes/_app/recepciones-de-mercancia/nueva'
+import { Route as AppSaldosPendientesIndexRouteImport } from './routes/_app/saldos-pendientes/index'
 import { Route as AppTasasBcvIndexRouteImport } from './routes/_app/tasas-bcv/index'
 
 const IndexRoute = IndexRouteImport.update({
@@ -169,6 +170,12 @@ const AppRecepcionesDeMercanciaNuevaRoute =
     path: '/recepciones-de-mercancia/nueva',
     getParentRoute: () => AppRoute,
   } as any)
+const AppSaldosPendientesIndexRoute =
+  AppSaldosPendientesIndexRouteImport.update({
+    id: '/saldos-pendientes/',
+    path: '/saldos-pendientes/',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppTasasBcvIndexRoute = AppTasasBcvIndexRouteImport.update({
   id: '/tasas-bcv/',
   path: '/tasas-bcv/',
@@ -201,6 +208,7 @@ export interface FileRoutesByFullPath {
   '/productos/': typeof AppProductosIndexRoute
   '/proveedores/': typeof AppProveedoresIndexRoute
   '/recepciones-de-mercancia/': typeof AppRecepcionesDeMercanciaIndexRoute
+  '/saldos-pendientes/': typeof AppSaldosPendientesIndexRoute
   '/tasas-bcv/': typeof AppTasasBcvIndexRoute
 }
 export interface FileRoutesByTo {
@@ -229,6 +237,7 @@ export interface FileRoutesByTo {
   '/productos': typeof AppProductosIndexRoute
   '/proveedores': typeof AppProveedoresIndexRoute
   '/recepciones-de-mercancia': typeof AppRecepcionesDeMercanciaIndexRoute
+  '/saldos-pendientes': typeof AppSaldosPendientesIndexRoute
   '/tasas-bcv': typeof AppTasasBcvIndexRoute
 }
 export interface FileRoutesById {
@@ -259,6 +268,7 @@ export interface FileRoutesById {
   '/_app/productos/': typeof AppProductosIndexRoute
   '/_app/proveedores/': typeof AppProveedoresIndexRoute
   '/_app/recepciones-de-mercancia/': typeof AppRecepcionesDeMercanciaIndexRoute
+  '/_app/saldos-pendientes/': typeof AppSaldosPendientesIndexRoute
   '/_app/tasas-bcv/': typeof AppTasasBcvIndexRoute
 }
 export interface FileRouteTypes {
@@ -289,6 +299,7 @@ export interface FileRouteTypes {
     | '/productos/'
     | '/proveedores/'
     | '/recepciones-de-mercancia/'
+    | '/saldos-pendientes/'
     | '/tasas-bcv/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -317,6 +328,7 @@ export interface FileRouteTypes {
     | '/productos'
     | '/proveedores'
     | '/recepciones-de-mercancia'
+    | '/saldos-pendientes'
     | '/tasas-bcv'
   id:
     | '__root__'
@@ -346,6 +358,7 @@ export interface FileRouteTypes {
     | '/_app/productos/'
     | '/_app/proveedores/'
     | '/_app/recepciones-de-mercancia/'
+    | '/_app/saldos-pendientes/'
     | '/_app/tasas-bcv/'
   fileRoutesById: FileRoutesById
 }
@@ -539,6 +552,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRecepcionesDeMercanciaNuevaRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/saldos-pendientes/': {
+      id: '/_app/saldos-pendientes/'
+      path: '/saldos-pendientes'
+      fullPath: '/saldos-pendientes/'
+      preLoaderRoute: typeof AppSaldosPendientesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/tasas-bcv/': {
       id: '/_app/tasas-bcv/'
       path: '/tasas-bcv'
@@ -573,6 +593,7 @@ interface AppRouteChildren {
   AppProductosIndexRoute: typeof AppProductosIndexRoute
   AppProveedoresIndexRoute: typeof AppProveedoresIndexRoute
   AppRecepcionesDeMercanciaIndexRoute: typeof AppRecepcionesDeMercanciaIndexRoute
+  AppSaldosPendientesIndexRoute: typeof AppSaldosPendientesIndexRoute
   AppTasasBcvIndexRoute: typeof AppTasasBcvIndexRoute
 }
 
@@ -600,6 +621,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppProductosIndexRoute: AppProductosIndexRoute,
   AppProveedoresIndexRoute: AppProveedoresIndexRoute,
   AppRecepcionesDeMercanciaIndexRoute: AppRecepcionesDeMercanciaIndexRoute,
+  AppSaldosPendientesIndexRoute: AppSaldosPendientesIndexRoute,
   AppTasasBcvIndexRoute: AppTasasBcvIndexRoute,
 }
 

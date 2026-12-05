@@ -196,6 +196,7 @@ export const shellMessages = {
   },
   products: "Productos",
   exchangeRates: "Tasas BCV",
+  outstandingBalances: "Saldos pendientes",
   suppliers: "Proveedores",
   purchaseOrders: "Órdenes de compra",
   goodsReceipts: "Recepciones de mercancía",
@@ -1309,5 +1310,58 @@ export const paymentsMessages = {
     saveFailed: "No se pudo guardar el borrador. Revisar la conexión e intentar de nuevo.",
     deleteFailed: "No se pudo eliminar el borrador. Revisar la conexión e intentar de nuevo.",
     issueFailed: "No se pudo emitir el pago. Revisar la conexión e intentar de nuevo.",
+  },
+} as const;
+
+export const outstandingBalancesMessages = {
+  pageTitle: "Saldos pendientes",
+  tabs: {
+    receivable: "Por cobrar",
+    payable: "Por pagar",
+  },
+  totals: {
+    usd: "Total USD",
+    ves: "Total VES",
+  },
+  receivable: {
+    tableCaption:
+      "Facturas emitidas con saldo pendiente por cobrar, ordenadas por fecha más reciente",
+    columns: {
+      partner: "Cliente",
+      documentNumber: "N.º de factura",
+      documentDate: "Fecha",
+      currency: "Moneda",
+      total: "Total",
+      outstandingBalance: "Saldo pendiente",
+    },
+    empty: {
+      title: "Sin saldos pendientes por cobrar",
+      description: "Todas las facturas emitidas están cobradas o aún no hay facturas emitidas.",
+    },
+    loadError:
+      "No se pudieron cargar los saldos por cobrar. Revisar la conexión e intentar de nuevo.",
+  },
+  payable: {
+    tableCaption:
+      "Recepciones de mercancía emitidas con saldo pendiente por pagar, ordenadas por fecha más reciente",
+    columns: {
+      partner: "Proveedor",
+      documentNumber: "N.º de factura del proveedor",
+      documentDate: "Fecha",
+      currency: "Moneda",
+      total: "Total",
+      outstandingBalance: "Saldo pendiente",
+    },
+    empty: {
+      title: "Sin saldos pendientes por pagar",
+      description:
+        "Todas las recepciones de mercancía emitidas están pagadas o aún no hay recepciones emitidas.",
+    },
+    loadError:
+      "No se pudieron cargar los saldos por pagar. Revisar la conexión e intentar de nuevo.",
+  },
+  retry: "Reintentar",
+  errors: {
+    FORBIDDEN_READ: "Solo un administrador, ventas o compras puede ver saldos pendientes.",
   },
 } as const;

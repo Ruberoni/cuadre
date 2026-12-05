@@ -8,6 +8,7 @@ import {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { apiRequest, unwrapOrThrow } from "@/api/client";
+import { OUTSTANDING_BALANCES_KEY } from "@/api/outstanding-balances";
 
 const RECEIPTS_KEY = ["receipts"] as const;
 const INVOICES_KEY = ["invoices"] as const;
@@ -91,6 +92,7 @@ export function useIssueReceipt(id: string) {
         void queryClient.invalidateQueries({ queryKey: RECEIPTS_KEY });
         void queryClient.invalidateQueries({ queryKey: INVOICES_KEY });
         void queryClient.invalidateQueries({ queryKey: ["exchange-rates"] });
+        void queryClient.invalidateQueries({ queryKey: OUTSTANDING_BALANCES_KEY });
       }
     },
   });

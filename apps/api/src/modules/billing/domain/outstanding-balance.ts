@@ -9,7 +9,7 @@ import {
   type Result,
 } from "@cuadre/shared-kernel";
 
-export type OutstandingBalancePartner = {
+type OutstandingBalancePartner = {
   readonly id: string;
   readonly rif: string;
   readonly name: string;
@@ -26,7 +26,7 @@ export type OutstandingBalanceEntry = {
 };
 
 /** Per-currency totals of outstanding balances: USD and VES are never added together (ADR-005). */
-export type OutstandingBalanceTotals = {
+type OutstandingBalanceTotals = {
   readonly usd: Money;
   readonly ves: Money;
 };
