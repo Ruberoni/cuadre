@@ -90,6 +90,8 @@ export function createSalesModule({
       invoiceRepository.findInvoicesForReceiptsByIds(ids),
     /** Issued invoice list for billing seed (ADR-001). */
     listIssuedInvoicesForReceipts: () => invoiceRepository.listIssuedInvoicesForReceipts(),
+    /** Issued invoices with a positive balance, for billing outstanding balances (ADR-001). */
+    listOutstandingInvoices: () => invoiceRepository.listOutstandingInvoices(),
     /** Lock invoice row for receipt issuing inside caller transaction (ADR-008). */
     lockInvoiceForReceipt: (id: string, tx: DbTransaction) =>
       invoiceRepository.lockInvoiceForReceipt(id, tx),

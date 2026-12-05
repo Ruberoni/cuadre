@@ -8,11 +8,16 @@ import {
   type Result,
   rateToString,
 } from "@cuadre/shared-kernel";
-import { asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import type { Db, DbExecutor, DbTransaction } from "../../../db/client.ts";
 import { postgresError, UNIQUE_VIOLATION } from "../../../db/postgres-error.ts";
-import type { InvoiceForReceipt, InvoiceRepository } from "../application/invoice-repository.ts";
+import type {
+  InvoiceForReceipt,
+  InvoiceRepository,
+  OutstandingInvoice,
+} from "../application/invoice-repository.ts";
 import {
+  calculateIssuedInvoiceTotals,
   formatInvoiceNumber,
   type IssuedInvoiceLine,
   reconstituteInvoice,
@@ -379,6 +384,45 @@ export function createDrizzleInvoiceRepository(db: Db): InvoiceRepository {
         .where(eq(invoicesTable.status, "ISSUED"))
         .orderBy(asc(invoicesTable.invoiceNumber));
       return rows.map(toInvoiceForReceipt);
+    },
+
+    async listOutstandingInvoices(): Promise<readonly OutstandingInvoice[]> {
+      const rows = await db
+        .select()
+        .from(invoicesTable)
+        .where(
+          and(eq(invoicesTable.status, "ISSUED"), gt(invoicesTable.outstandingBalanceMinor, 0)),
+        )
+        .orderBy(desc(invoicesTable.documentDate), desc(invoicesTable.invoiceNumber));
+      if (rows.length === 0) return [];
+
+      const linesByInvoiceId = await loadLinesForInvoices(
+        db,
+        rows.map((row) => row.id),
+      );
+      return rows.map((row) => {
+        const stored = toStoredInvoice(row, linesByInvoiceId.get(row.id) ?? []);
+        if (
+          stored.invoiceNumber === null ||
+          stored.customerLegalName === null ||
+          stored.customerRif === null ||
+          stored.outstandingBalance === null
+        ) {
+          throw new Error(`Issued invoice ${stored.id} is missing required snapshot fields`);
+        }
+        const totals = calculateIssuedInvoiceTotals(stored);
+        return {
+          id: stored.id,
+          invoiceNumber: formatInvoiceNumber(stored.invoiceNumber),
+          documentDate: stored.documentDate,
+          customerId: stored.customerId,
+          customerLegalName: stored.customerLegalName,
+          customerRif: stored.customerRif,
+          currency: stored.currency,
+          total: totals.total,
+          outstandingBalance: stored.outstandingBalance,
+        };
+      });
     },
 
     async lockInvoiceForReceipt(id: string, tx: DbTransaction): Promise<InvoiceForReceipt | null> {

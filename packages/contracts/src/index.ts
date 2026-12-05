@@ -1,6 +1,14 @@
 export { API_ERROR_CODES, ApiError, ApiErrorCode, FieldIssue } from "./api-error.ts";
 export { ROLES, Role, SessionUser } from "./auth/session.ts";
 export {
+  OUTSTANDING_BALANCES_ROLES,
+  OutstandingBalanceItem,
+  OutstandingBalancesResponse,
+  OutstandingBalanceTotals,
+  PAYABLE_ROLES,
+  RECEIVABLE_ROLES,
+} from "./billing/outstanding-balances.ts";
+export {
   CreatePaymentRequest,
   ListPaymentsQuery,
   ListPaymentsResponse,

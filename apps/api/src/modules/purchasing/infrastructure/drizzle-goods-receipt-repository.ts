@@ -9,7 +9,7 @@ import {
   type Rate,
   rateToString,
 } from "@cuadre/shared-kernel";
-import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray } from "drizzle-orm";
 import type { Db, DbExecutor, DbTransaction } from "../../../db/client.ts";
 import { postgresError, UNIQUE_VIOLATION } from "../../../db/postgres-error.ts";
 import type {
@@ -295,6 +295,43 @@ export function createDrizzleGoodsReceiptRepository(db: Db): GoodsReceiptReposit
         .where(eq(goodsReceiptsTable.status, "ISSUED"))
         .orderBy(desc(goodsReceiptsTable.documentDate), desc(goodsReceiptsTable.createdAt));
       return rows.map(toPaymentRef);
+    },
+
+    async listOutstanding() {
+      const headers = await db
+        .select()
+        .from(goodsReceiptsTable)
+        .where(
+          and(
+            eq(goodsReceiptsTable.status, "ISSUED"),
+            gt(goodsReceiptsTable.outstandingBalanceMinor, 0),
+          ),
+        )
+        .orderBy(desc(goodsReceiptsTable.documentDate), desc(goodsReceiptsTable.createdAt));
+      if (headers.length === 0) return [];
+
+      const lineRows = await db
+        .select()
+        .from(goodsReceiptLinesTable)
+        .where(
+          inArray(
+            goodsReceiptLinesTable.goodsReceiptId,
+            headers.map((header) => header.id),
+          ),
+        )
+        .orderBy(asc(goodsReceiptLinesTable.position));
+      const linesByReceiptId = new Map<string, LineRow[]>();
+      for (const line of lineRows) {
+        const list = linesByReceiptId.get(line.goodsReceiptId);
+        if (list === undefined) {
+          linesByReceiptId.set(line.goodsReceiptId, [line]);
+        } else {
+          list.push(line);
+        }
+      }
+      return headers.map((header) =>
+        toStoredReceipt(header, linesByReceiptId.get(header.id) ?? []),
+      );
     },
 
     async lockPaymentRef(id: string, tx: DbTransaction) {

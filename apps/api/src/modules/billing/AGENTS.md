@@ -1,14 +1,14 @@
 # AGENTS.md — `billing` module
 
-Customer receipts (`Receipt` / Cobro) and supplier payments (`Payment` / Pago) in `Draft` and `Issued` status (`/receipts`, `/payments`, plus `/receipts/{id}/issue` and `/payments/{id}/issue`). Root rules in [`/AGENTS.md`](../../../../../AGENTS.md) apply; this file only adds what is local.
+Customer receipts (`Receipt` / Cobro), supplier payments (`Payment` / Pago), and outstanding balances (`/receipts`, `/payments`, `/receipts/{id}/issue`, `/payments/{id}/issue`, `/outstanding-balances/receivable`, `/outstanding-balances/payable`). Root rules in [`/AGENTS.md`](../../../../../AGENTS.md) apply; this file only adds what is local.
 
 ## Layout
 
 ```
-domain/           pure rules, no I/O: receipt.ts, payment.ts (use @cuadre/shared-kernel)
-application/      one use case per file (create, update, delete, get, list, issue) + repository ports
+domain/           pure rules, no I/O: receipt.ts, payment.ts, outstanding-balance.ts (use @cuadre/shared-kernel)
+application/      one use case per file (create, update, delete, get, list, issue, list-receivable-balances, list-payable-balances) + repository/read ports
 infrastructure/   receipts.table.ts & payments.table.ts (Drizzle, schema `billing`), Drizzle repositories, idempotent demo seeds
-http/             Hono/OpenAPI routes (`/receipts`, `/payments`), DTO mappers, exhaustive error-to-status maps
+http/             Hono/OpenAPI routes (`/receipts`, `/payments`, `/outstanding-balances/receivable`, `/outstanding-balances/payable`), DTO mappers, exhaustive error-to-status maps
 index.ts          the ONLY public API: createBillingModule({ db, sales, purchasing, exchangeRates, igtfRatePercent, today }) -> { routes, seed }
 ```
 
@@ -30,3 +30,4 @@ index.ts          the ONLY public API: createBillingModule({ db, sales, purchasi
 - **Roles (`PLAN → Roles`):**
   - Receipts: `admin` and `sales` read and write; `purchasing` and `warehouse` get 403 on every route.
   - Payments: `admin` and `purchasing` read and write; `sales` and `warehouse` get 403 on every route.
+  - Outstanding balances: `GET /outstanding-balances/receivable` (`admin`, `sales`; `purchasing` and `warehouse` get 403); `GET /outstanding-balances/payable` (`admin`, `purchasing`; `sales` and `warehouse` get 403). Totals per currency (`USD` and `VES`) are never added together (ADR-005).
