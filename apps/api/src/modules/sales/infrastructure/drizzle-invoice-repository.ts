@@ -91,6 +91,7 @@ function toInvoiceForReceipt(row: {
   invoiceNumber: number | null;
   status: StoredInvoice["status"];
   currency: StoredInvoice["currency"];
+  documentDate: string;
   customerId: string;
   customerLegalName: string | null;
   customerRif: string | null;
@@ -109,6 +110,7 @@ function toInvoiceForReceipt(row: {
     invoiceNumber: row.invoiceNumber === null ? null : formatInvoiceNumber(row.invoiceNumber),
     status: row.status,
     currency: row.currency,
+    documentDate: row.documentDate,
     customerId: row.customerId,
     customerLegalName: row.customerLegalName,
     customerRif: row.customerRif,
@@ -329,6 +331,7 @@ export function createDrizzleInvoiceRepository(db: Db): InvoiceRepository {
           invoiceNumber: invoicesTable.invoiceNumber,
           status: invoicesTable.status,
           currency: invoicesTable.currency,
+          documentDate: invoicesTable.documentDate,
           customerId: invoicesTable.customerId,
           customerLegalName: invoicesTable.customerLegalName,
           customerRif: invoicesTable.customerRif,
@@ -350,6 +353,7 @@ export function createDrizzleInvoiceRepository(db: Db): InvoiceRepository {
           invoiceNumber: invoicesTable.invoiceNumber,
           status: invoicesTable.status,
           currency: invoicesTable.currency,
+          documentDate: invoicesTable.documentDate,
           customerId: invoicesTable.customerId,
           customerLegalName: invoicesTable.customerLegalName,
           customerRif: invoicesTable.customerRif,
@@ -370,6 +374,7 @@ export function createDrizzleInvoiceRepository(db: Db): InvoiceRepository {
           invoiceNumber: invoicesTable.invoiceNumber,
           status: invoicesTable.status,
           currency: invoicesTable.currency,
+          documentDate: invoicesTable.documentDate,
           customerId: invoicesTable.customerId,
           customerLegalName: invoicesTable.customerLegalName,
           customerRif: invoicesTable.customerRif,
@@ -388,6 +393,7 @@ export function createDrizzleInvoiceRepository(db: Db): InvoiceRepository {
           invoiceNumber: invoicesTable.invoiceNumber,
           status: invoicesTable.status,
           currency: invoicesTable.currency,
+          documentDate: invoicesTable.documentDate,
           customerId: invoicesTable.customerId,
           customerLegalName: invoicesTable.customerLegalName,
           customerRif: invoicesTable.customerRif,

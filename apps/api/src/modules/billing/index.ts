@@ -13,8 +13,10 @@ import type {
   ReceiptExchangeRatesPort,
   ReceiptInvoicePort,
 } from "./application/receipt-repository.ts";
+import { createOutstandingBalanceRoutes } from "./http/outstanding-balances.routes.ts";
 import { createPaymentRoutes } from "./http/payments.routes.ts";
 import { createReceiptRoutes } from "./http/receipts.routes.ts";
+import { createDrizzleOutstandingBalanceRepository } from "./infrastructure/drizzle-outstanding-balance-repository.ts";
 import { createDrizzlePaymentRepository } from "./infrastructure/drizzle-payment-repository.ts";
 import { createDrizzleReceiptRepository } from "./infrastructure/drizzle-receipt-repository.ts";
 import { seedPayments } from "./infrastructure/seed-payments.ts";
@@ -51,6 +53,7 @@ export function createBillingModule({
 }) {
   const repository = createDrizzleReceiptRepository(db);
   const paymentRepository = createDrizzlePaymentRepository(db);
+  const outstandingBalanceRepository = createDrizzleOutstandingBalanceRepository(db);
 
   const invoicesPort: ReceiptInvoicePort & {
     listIssuedInvoicesForReceipts: SalesModule["listIssuedInvoicesForReceipts"];
@@ -99,6 +102,14 @@ export function createBillingModule({
     createReceiptRoutes(db, deps, exchangeRatesPort, igtfRatePercent, resolvedToday),
   );
   routes.route("/", createPaymentRoutes(db, paymentDeps, exchangeRatesPort, resolvedToday));
+  routes.route(
+    "/",
+    createOutstandingBalanceRoutes({
+      repository: outstandingBalanceRepository,
+      invoices: invoicesPort,
+      goodsReceipts: goodsReceiptsPort,
+    }),
+  );
 
   return {
     /** Mounted by the app under `/api`. */

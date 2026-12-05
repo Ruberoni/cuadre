@@ -62,6 +62,8 @@ Canonical domain vocabulary. Code uses the **Term** column; the UI uses the **Sp
 | `Payment` | Pago | Money we pay to a supplier against a `GoodsReceipt`. |
 | `Receipt` _(billing)_ | Cobro | Money we receive from a customer against an `Invoice`. Not to be confused with `GoodsReceipt`. |
 | `OutstandingBalance` | Saldo pendiente | Part of an `Invoice` (receivable) or `GoodsReceipt` (payable) not yet settled, in the document's currency. |
+| `Receivable` | Por cobrar | The `OutstandingBalance` of an issued `Invoice`: money a customer still owes us. |
+| `Payable` | Por pagar | The `OutstandingBalance` of an issued `GoodsReceipt`: money we still owe a supplier. |
 
 ## Documents
 
