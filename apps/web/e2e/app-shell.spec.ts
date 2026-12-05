@@ -28,8 +28,9 @@ test.describe("app shell", () => {
       "Pedidos",
       "Facturas",
       "Cobros",
+      "Saldos pendientes",
     ],
-    sales: ["Productos", "Tasas BCV", "Clientes", "Pedidos", "Facturas", "Cobros"],
+    sales: ["Productos", "Tasas BCV", "Clientes", "Pedidos", "Facturas", "Cobros", "Saldos pendientes"],
     purchasing: [
       "Productos",
       "Tasas BCV",
@@ -38,6 +39,7 @@ test.describe("app shell", () => {
       "Recepciones de mercancía",
       "Pagos",
       "Kardex",
+      "Saldos pendientes",
     ],
     warehouse: [
       "Productos",
@@ -72,7 +74,7 @@ test.describe("app shell", () => {
     await page.goto("/productos");
 
     const nav = page.getByRole("navigation", { name: "Principal" });
-    await expect(nav.getByRole("link")).toHaveCount(11);
+    await expect(nav.getByRole("link")).toHaveCount(12);
     await expect(nav.getByRole("link")).toHaveText([
       "Productos",
       "Tasas BCV",
@@ -85,6 +87,7 @@ test.describe("app shell", () => {
       "Pedidos",
       "Facturas",
       "Cobros",
+      "Saldos pendientes",
     ]);
     await expect(nav.getByRole("link", { name: "Productos" })).toHaveAttribute(
       "aria-current",

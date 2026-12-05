@@ -193,6 +193,7 @@ export const shellMessages = {
     purchasing: "Compras",
     inventory: "Inventario",
     sales: "Ventas",
+    finanzas: "Finanzas",
   },
   products: "Productos",
   exchangeRates: "Tasas BCV",
@@ -205,6 +206,7 @@ export const shellMessages = {
   invoices: "Facturas",
   receipts: "Cobros",
   payments: "Pagos",
+  outstandingBalances: "Saldos pendientes",
   headerRatePrefix: (date: string) => `Tasa BCV ${date}`,
   noRateBadge: "Sin tasa BCV",
   registerRateLink: "Registrar tasa",
@@ -1309,5 +1311,37 @@ export const paymentsMessages = {
     saveFailed: "No se pudo guardar el borrador. Revisar la conexión e intentar de nuevo.",
     deleteFailed: "No se pudo eliminar el borrador. Revisar la conexión e intentar de nuevo.",
     issueFailed: "No se pudo emitir el pago. Revisar la conexión e intentar de nuevo.",
+  },
+} as const;
+
+export const balancesMessages = {
+  pageTitle: "Saldos pendientes",
+  receivablesTitle: "Por cobrar",
+  payablesTitle: "Por pagar",
+  receivablesCaption: "Facturas emitidas con saldo pendiente, de la más antigua a la más reciente",
+  payablesCaption:
+    "Recepciones de mercancía emitidas con saldo pendiente, de la más antigua a la más reciente",
+  columns: {
+    invoiceNumber: "N.º",
+    supplierInvoiceNumber: "N.º de factura del proveedor",
+    customer: "Cliente",
+    supplier: "Proveedor",
+    documentDate: "Fecha",
+    currency: "Moneda",
+    total: "Total",
+    outstandingBalance: "Saldo pendiente",
+  },
+  totals: {
+    receivables: "Total por cobrar",
+    payables: "Total por pagar",
+  },
+  receivablesEmpty: "No hay saldos por cobrar.",
+  payablesEmpty: "No hay saldos por pagar.",
+  /** Shared by both halves: a failure loading either list offers the same retry. */
+  loadError:
+    "No se pudieron cargar los saldos pendientes. Revisar la conexión e intentar de nuevo.",
+  retry: "Reintentar",
+  errors: {
+    FORBIDDEN_READ: "Solo un administrador, ventas o compras puede ver los saldos pendientes.",
   },
 } as const;

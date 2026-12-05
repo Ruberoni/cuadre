@@ -91,7 +91,13 @@ type NavRoute =
   | "/pedidos"
   | "/facturas"
   | "/cobros"
-  | "/pagos";
+  | "/pagos"
+  | "/saldos-pendientes";
+
+/** Whoever reads receipts or payments sees their side of the balances screen. */
+const BALANCES_ROLES: readonly Role[] = [
+  ...new Set([...RECEIPT_ROLES.read, ...PAYMENT_ROLES.read]),
+];
 
 // Grouped sidebar items for screens that exist, each with the roles that see it (PLAN → Roles).
 const NAV_GROUPS: readonly NavGroup<NavRoute>[] = [
@@ -136,6 +142,17 @@ const NAV_GROUPS: readonly NavGroup<NavRoute>[] = [
       { to: "/cobros", label: shellMessages.receipts, roles: RECEIPT_ROLES.read },
     ],
   },
+  {
+    id: "finanzas",
+    label: shellMessages.navGroups.finanzas,
+    items: [
+      {
+        to: "/saldos-pendientes",
+        label: shellMessages.outstandingBalances,
+        roles: BALANCES_ROLES,
+      },
+    ],
+  },
 ];
 
 function defaultSearchFor(to: NavRoute) {
@@ -156,6 +173,8 @@ function defaultSearchFor(to: NavRoute) {
       return defaultPagedSearch;
     case "/kardex":
       return defaultKardexSearch;
+    case "/saldos-pendientes":
+      return {};
   }
 }
 
