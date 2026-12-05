@@ -250,8 +250,10 @@ test.describe("outstanding balances", () => {
     await signIn(page, ADMIN);
     await page.goto("/saldos-pendientes");
 
-    await expect(page.getByText("$ 36,84").first()).toBeVisible();
-    await expect(page.getByText("Bs. 1.345,06").first()).toBeVisible();
+    const usdTotalCard = page.getByText("Total USD", { exact: true }).locator("..");
+    const vesTotalCard = page.getByText("Total VES", { exact: true }).locator("..");
+    await expect(usdTotalCard).toContainText("$ 36,84");
+    await expect(vesTotalCard).toContainText("Bs. 1.345,06");
     await expect(page.getByRole("row", { name: /00000001/ })).toContainText("$ 36,84");
     await expect(page.getByRole("row", { name: /00000002/ })).toContainText("Bs. 1.345,06");
   });
