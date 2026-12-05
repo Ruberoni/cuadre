@@ -30,7 +30,15 @@ test.describe("app shell", () => {
       "Cobros",
       "Saldos pendientes",
     ],
-    sales: ["Productos", "Tasas BCV", "Clientes", "Pedidos", "Facturas", "Cobros", "Saldos pendientes"],
+    sales: [
+      "Productos",
+      "Tasas BCV",
+      "Clientes",
+      "Pedidos",
+      "Facturas",
+      "Cobros",
+      "Saldos pendientes",
+    ],
     purchasing: [
       "Productos",
       "Tasas BCV",

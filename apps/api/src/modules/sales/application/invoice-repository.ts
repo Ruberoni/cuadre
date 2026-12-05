@@ -107,7 +107,7 @@ export type InvoiceForReceipt = {
   readonly invoiceNumber: string | null;
   readonly status: StoredInvoice["status"];
   readonly currency: StoredInvoice["currency"];
-  readonly documentDate: string;
+  readonly documentDate: StoredInvoice["documentDate"];
   readonly customerId: string;
   readonly customerLegalName: string | null;
   readonly customerRif: string | null;

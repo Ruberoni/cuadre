@@ -133,11 +133,12 @@ describe("billing outstanding balances HTTP routes", () => {
   });
 
   it("shows an issued invoice with its total and the balance left after a receipt", async () => {
-    const { invoiceId, invoiceNumber, totalMinor, customerName } = await createIssuedInvoice(
-      testApp,
-      sessions.admin,
-      { unitPriceUsdMinor: 5684, rate: "36.50000000", skuSuffix: "1" },
-    );
+    const { invoiceId, invoiceNumber, totalMinor, customerName, customerRif } =
+      await createIssuedInvoice(testApp, sessions.admin, {
+        unitPriceUsdMinor: 5684,
+        rate: "36.50000000",
+        skuSuffix: "1",
+      });
     expect(totalMinor).toBe(5684);
     // USD receipt: IGTF is charged on top and must not reduce the invoice balance (ADR-006).
     await issueReceipt(invoiceId, { currency: "USD", amountMinor: 2000 });
@@ -150,7 +151,7 @@ describe("billing outstanding balances HTTP routes", () => {
         invoiceNumber,
         documentDate: TODAY,
         customerName,
-        customerRif: expect.any(String),
+        customerRif,
         currency: "USD",
         total: { minorUnits: 5684, currency: "USD" },
         outstandingBalance: { minorUnits: 3684, currency: "USD" },
@@ -258,7 +259,7 @@ describe("billing outstanding balances HTTP routes", () => {
         supplierInvoiceNumber: receipt.supplierInvoiceNumber,
         documentDate: TODAY,
         supplierName: "Distribuidora Andina, C.A.",
-        supplierRif: expect.any(String),
+        supplierRif: "J-30123456-1",
         currency: "USD",
         total: { minorUnits: 10_000, currency: "USD" },
         outstandingBalance: { minorUnits: 6000, currency: "USD" },

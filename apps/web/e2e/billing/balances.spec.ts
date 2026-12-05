@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Page, test } from "@playwright/test";
+import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
 import { ADMIN, SEED_USERS, signIn, signInRequest } from "../support/auth.ts";
 import { resetDatabase } from "../support/database.ts";
 
@@ -49,15 +49,27 @@ async function seedBalances(page: Page): Promise<void> {
     taxRate: "EXEMPT",
   });
 
-  async function receiveStock(supplierInvoiceNumber: string, quantity: string, unitCostMinor: number) {
-    const po = await post<{ id: string; lines: { id: string }[] }>(request, "/api/purchase-orders", {
-      supplierId: supplier.id,
-      currency: "USD",
-      documentDate: "2026-11-17",
-      lines: [
-        { productId: product.id, quantity, unitCost: { minorUnits: unitCostMinor, currency: "USD" } },
-      ],
-    });
+  async function receiveStock(
+    supplierInvoiceNumber: string,
+    quantity: string,
+    unitCostMinor: number,
+  ) {
+    const po = await post<{ id: string; lines: { id: string }[] }>(
+      request,
+      "/api/purchase-orders",
+      {
+        supplierId: supplier.id,
+        currency: "USD",
+        documentDate: "2026-11-17",
+        lines: [
+          {
+            productId: product.id,
+            quantity,
+            unitCost: { minorUnits: unitCostMinor, currency: "USD" },
+          },
+        ],
+      },
+    );
     await post(request, `/api/purchase-orders/${po.id}/issue`, undefined, 200);
     const line = po.lines[0];
     if (line === undefined) throw new Error("Missing purchase order line");

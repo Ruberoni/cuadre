@@ -2,6 +2,7 @@ import {
   err,
   money,
   ok,
+  parseCalendarDate,
   parseQuantity,
   quantityToString,
   type Rate,
@@ -97,6 +98,8 @@ function toInvoiceForReceipt(row: {
   customerRif: string | null;
   outstandingBalanceMinor: number | null;
 }): InvoiceForReceipt {
+  const documentDate = parseCalendarDate(row.documentDate);
+  if (!documentDate.ok) throw new Error(`Corrupt documentDate on invoice ${row.id}`);
   let outstandingBalance: InvoiceForReceipt["outstandingBalance"] = null;
   if (row.outstandingBalanceMinor !== null) {
     const parsed = money(row.outstandingBalanceMinor, row.currency);
@@ -110,7 +113,7 @@ function toInvoiceForReceipt(row: {
     invoiceNumber: row.invoiceNumber === null ? null : formatInvoiceNumber(row.invoiceNumber),
     status: row.status,
     currency: row.currency,
-    documentDate: row.documentDate,
+    documentDate: documentDate.value,
     customerId: row.customerId,
     customerLegalName: row.customerLegalName,
     customerRif: row.customerRif,

@@ -13,12 +13,12 @@ import {
   openApiOptions,
   unauthorizedResponse,
 } from "../../../http/api-error.ts";
-import {
-  listPayablesUseCase,
-  listReceivablesUseCase,
-  type OutstandingBalanceDeps,
-  type PayableBalanceRow,
-  type ReceivableBalanceRow,
+import { listPayablesUseCase } from "../application/list-payables.ts";
+import { listReceivablesUseCase } from "../application/list-receivables.ts";
+import type {
+  OutstandingBalanceDeps,
+  PayableBalanceRow,
+  ReceivableBalanceRow,
 } from "../application/outstanding-balances.ts";
 
 const TAGS = ["Billing"];

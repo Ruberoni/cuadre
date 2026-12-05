@@ -2,11 +2,9 @@ import { type Currency, money, parseCalendarDate } from "@cuadre/shared-kernel";
 import { describe, expect, it } from "vitest";
 import type { GoodsReceiptForPayment } from "../../purchasing/index.ts";
 import type { InvoiceForReceipt } from "../../sales/index.ts";
-import {
-  listPayablesUseCase,
-  listReceivablesUseCase,
-  type OutstandingBalanceDeps,
-} from "./outstanding-balances.ts";
+import { listPayablesUseCase } from "./list-payables.ts";
+import { listReceivablesUseCase } from "./list-receivables.ts";
+import type { OutstandingBalanceDeps } from "./outstanding-balances.ts";
 
 function amount(minorUnits: number, currency: Currency) {
   const parsed = money(minorUnits, currency);
@@ -26,7 +24,7 @@ function invoice(overrides: Partial<InvoiceForReceipt>): InvoiceForReceipt {
     invoiceNumber: "00000001",
     status: "ISSUED",
     currency: "USD",
-    documentDate: "2026-11-17",
+    documentDate: calendarDate("2026-11-17"),
     customerId: "customer-1",
     customerLegalName: "Abastos La Esquina, C.A.",
     customerRif: "J-40987654-3",
@@ -77,7 +75,11 @@ describe("listReceivablesUseCase", () => {
     const result = await listReceivablesUseCase(
       deps({
         invoices: [
-          invoice({ id: "new", invoiceNumber: "00000003", documentDate: "2026-11-20" }),
+          invoice({
+            id: "new",
+            invoiceNumber: "00000003",
+            documentDate: calendarDate("2026-11-20"),
+          }),
           invoice({
             id: "settled",
             invoiceNumber: "00000002",
@@ -87,7 +89,7 @@ describe("listReceivablesUseCase", () => {
           invoice({
             id: "old",
             invoiceNumber: "00000001",
-            documentDate: "2026-11-10",
+            documentDate: calendarDate("2026-11-10"),
             outstandingBalance: amount(134506, "VES"),
           }),
         ],

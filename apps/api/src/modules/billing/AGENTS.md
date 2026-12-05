@@ -8,7 +8,7 @@ Customer receipts (`Receipt` / Cobro) and supplier payments (`Payment` / Pago) i
 domain/           pure rules, no I/O: receipt.ts, payment.ts (use @cuadre/shared-kernel)
 application/      one use case per file (create, update, delete, get, list, issue) + repository ports
 infrastructure/   receipts.table.ts & payments.table.ts (Drizzle, schema `billing`), Drizzle repositories, idempotent demo seeds
-http/             Hono/OpenAPI routes (`/receipts`, `/payments`), DTO mappers, exhaustive error-to-status maps
+http/             Hono/OpenAPI routes (`/receipts`, `/payments`, `GET /receivables`, `GET /payables`), DTO mappers, exhaustive error-to-status maps
 index.ts          the ONLY public API: createBillingModule({ db, sales, purchasing, exchangeRates, igtfRatePercent, today }) -> { routes, seed }
 ```
 
@@ -27,6 +27,7 @@ index.ts          the ONLY public API: createBillingModule({ db, sales, purchasi
   - `OutstandingBalance` stays in the goods receipt's currency. **No IGTF** on payments in the MVP (ADR-006).
   - A payment cannot apply more than `outstandingBalance` (`PAYMENT_EXCEEDS_BALANCE`). Any failure after freezing the rate rolls back the entire transaction, including the balance update.
   - `payments.goods_receipt_id` is a logical reference (no cross-schema FK per ADR-001/004).
+- **Outstanding balances (`GET /receivables`, `GET /payables`):** issued invoices and goods receipts with `outstanding_balance_minor > 0`, plus totals per currency that never add USD and VES. Each document's `total` is derived as `outstanding_balance_minor + Σ applied_amount_minor` of its issued receipts/payments: exact while this module is the only writer of balances (ADR-013). A future credit note or manual balance correction must revisit it; the integration test pins the derived total against `GET /invoices/{id}` and `GET /goods-receipts/{id}`.
 - **Roles (`PLAN → Roles`):**
   - Receipts: `admin` and `sales` read and write; `purchasing` and `warehouse` get 403 on every route.
   - Payments: `admin` and `purchasing` read and write; `sales` and `warehouse` get 403 on every route.
