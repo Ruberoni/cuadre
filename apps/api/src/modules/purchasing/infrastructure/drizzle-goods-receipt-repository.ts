@@ -3,15 +3,19 @@ import {
   err,
   money,
   ok,
+  parseCalendarDate,
   parseQuantity,
   quantityToString,
   type Rate,
   rateToString,
 } from "@cuadre/shared-kernel";
 import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
-import type { Db, DbTransaction } from "../../../db/client.ts";
+import type { Db, DbExecutor, DbTransaction } from "../../../db/client.ts";
 import { postgresError, UNIQUE_VIOLATION } from "../../../db/postgres-error.ts";
-import type { GoodsReceiptRepository } from "../application/goods-receipt-repository.ts";
+import type {
+  GoodsReceiptPaymentRef,
+  GoodsReceiptRepository,
+} from "../application/goods-receipt-repository.ts";
 import {
   reconstituteGoodsReceipt,
   type StoredGoodsReceipt,
@@ -50,11 +54,46 @@ function toStoredReceipt(row: ReceiptRow, lines: readonly LineRow[]): StoredGood
     controlNumber: row.controlNumber,
     status: row.status,
     frozenRate: row.frozenRate,
+    outstandingBalanceMinor: row.outstandingBalanceMinor,
     lines: lines.map((line) => toStoredLine(line, row.currency)),
   });
   if (!reconstituted.ok)
     throw new Error(`Goods receipt ${row.id} in the database breaks domain rules`);
   return reconstituted.value;
+}
+
+function toPaymentRef(row: ReceiptRow): GoodsReceiptPaymentRef {
+  const documentDate = parseCalendarDate(row.documentDate);
+  if (!documentDate.ok) {
+    throw new Error(`Goods receipt ${row.id} has an invalid document date`);
+  }
+
+  let outstandingBalance: GoodsReceiptPaymentRef["outstandingBalance"] = null;
+  if (row.outstandingBalanceMinor !== null) {
+    const parsed = money(row.outstandingBalanceMinor, row.currency);
+    if (!parsed.ok || parsed.value.minorUnits < 0) {
+      throw new Error(`Goods receipt ${row.id} has an invalid outstanding balance`);
+    }
+    outstandingBalance = parsed.value;
+  }
+  if (row.status === "DRAFT" && outstandingBalance !== null) {
+    throw new Error(`Draft goods receipt ${row.id} has an outstanding balance`);
+  }
+  if (row.status === "ISSUED" && outstandingBalance === null) {
+    throw new Error(`Issued goods receipt ${row.id} has no outstanding balance`);
+  }
+
+  return {
+    id: row.id,
+    purchaseOrderId: row.purchaseOrderId,
+    supplierId: row.supplierId,
+    currency: row.currency,
+    documentDate: documentDate.value,
+    supplierInvoiceNumber: row.supplierInvoiceNumber,
+    controlNumber: row.controlNumber,
+    status: row.status,
+    outstandingBalance,
+  };
 }
 
 function lineValues(goodsReceiptId: string, receipt: ValidatedDraftGoodsReceipt) {
@@ -179,10 +218,15 @@ export function createDrizzleGoodsReceiptRepository(db: Db): GoodsReceiptReposit
       return toStoredReceipt(header, await linesOf(tx, header.id));
     },
 
-    async markIssued(id: string, frozenRate: Rate, tx: DbTransaction) {
+    async markIssued(id: string, frozenRate: Rate, outstandingBalance, tx: DbTransaction) {
       const [header] = await tx
         .update(goodsReceiptsTable)
-        .set({ status: "ISSUED", frozenRate: rateToString(frozenRate), updatedAt: new Date() })
+        .set({
+          status: "ISSUED",
+          frozenRate: rateToString(frozenRate),
+          outstandingBalanceMinor: outstandingBalance.minorUnits,
+          updatedAt: new Date(),
+        })
         .where(and(eq(goodsReceiptsTable.id, id), eq(goodsReceiptsTable.status, "DRAFT")))
         .returning();
       if (header === undefined) {
@@ -222,6 +266,56 @@ export function createDrizzleGoodsReceiptRepository(db: Db): GoodsReceiptReposit
         .from(goodsReceiptsTable)
         .where(inArray(goodsReceiptsTable.id, uniqueIds));
       return new Map(rows.map((row) => [row.id, row.supplierInvoiceNumber]));
+    },
+
+    async findPaymentRef(id: string, tx?: DbExecutor) {
+      const executor = tx ?? db;
+      const [header] = await executor
+        .select()
+        .from(goodsReceiptsTable)
+        .where(eq(goodsReceiptsTable.id, id))
+        .limit(1);
+      return header === undefined ? null : toPaymentRef(header);
+    },
+
+    async findPaymentRefsByIds(ids) {
+      const uniqueIds = [...new Set(ids)];
+      if (uniqueIds.length === 0) return [];
+      const rows = await db
+        .select()
+        .from(goodsReceiptsTable)
+        .where(inArray(goodsReceiptsTable.id, uniqueIds));
+      return rows.map(toPaymentRef);
+    },
+
+    async listIssuedPaymentRefs() {
+      const rows = await db
+        .select()
+        .from(goodsReceiptsTable)
+        .where(eq(goodsReceiptsTable.status, "ISSUED"))
+        .orderBy(desc(goodsReceiptsTable.documentDate), desc(goodsReceiptsTable.createdAt));
+      return rows.map(toPaymentRef);
+    },
+
+    async lockPaymentRef(id: string, tx: DbTransaction) {
+      const [header] = await tx
+        .select()
+        .from(goodsReceiptsTable)
+        .where(eq(goodsReceiptsTable.id, id))
+        .for("update")
+        .limit(1);
+      return header === undefined ? null : toPaymentRef(header);
+    },
+
+    async updateOutstandingBalance(id: string, newBalanceMinor: number, tx: DbTransaction) {
+      const [updated] = await tx
+        .update(goodsReceiptsTable)
+        .set({ outstandingBalanceMinor: newBalanceMinor, updatedAt: new Date() })
+        .where(and(eq(goodsReceiptsTable.id, id), eq(goodsReceiptsTable.status, "ISSUED")))
+        .returning({ id: goodsReceiptsTable.id });
+      if (updated === undefined) {
+        throw new Error(`Issued goods receipt ${id} vanished while settling a payment`);
+      }
     },
 
     async list(params) {

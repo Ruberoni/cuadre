@@ -90,6 +90,18 @@ function GoodsReceiptsListPage() {
         cell: (receipt) =>
           formatMoney(receipt.totals.total.minorUnits, receipt.totals.total.currency),
       },
+      {
+        id: "outstandingBalance",
+        header: goodsReceiptsMessages.columns.outstandingBalance,
+        align: "right",
+        cell: (receipt) =>
+          receipt.outstandingBalance === null
+            ? goodsReceiptsMessages.emptyCell
+            : formatMoney(
+                receipt.outstandingBalance.minorUnits,
+                receipt.outstandingBalance.currency,
+              ),
+      },
     ],
     [],
   );

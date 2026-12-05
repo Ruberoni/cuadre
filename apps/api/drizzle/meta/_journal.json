@@ -71,6 +71,20 @@
       "when": 1796328436443,
       "tag": "0009_glorious_callisto",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796390880675,
+      "tag": "0010_moaning_texas_twister",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796391042076,
+      "tag": "0011_open_frog_thor",
+      "breakpoints": true
     }
   ]
 }

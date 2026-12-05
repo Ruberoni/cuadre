@@ -21,7 +21,8 @@ index.ts          the ONLY public API: createPurchasingModule({ db, partners, ca
   - Only an `ISSUED` purchase order may be received (`PURCHASE_ORDER_NOT_ISSUED`, 409); at most one receipt per order (`GOODS_RECEIPT_ALREADY_EXISTS`, 409, also enforced by `goods_receipts_purchase_order_unique`).
   - `supplierInvoiceNumber` and `controlNumber` are required (trimmed non-empty, max 50 chars).
   - Receipt lines reference distinct `purchaseOrderLineId`s of the parent order (unreceived lines may be omitted); quantities must be `0 < quantity <= orderedQuantity` (`QUANTITY_EXCEEDS_ORDERED`); unit costs default from the order and are editable in the order's currency without modifying the order.
-  - Issuing a goods receipt raises stock in USD excluding IVA (VES receipts convert line subtotals at the receipt's own frozen rate).
+  - Issuing a goods receipt raises stock in USD excluding IVA (VES receipts convert line subtotals at the receipt's own frozen rate) and opens its payable `outstanding_balance_minor` with `totals.total` (including IVA, in the receipt's currency). The balance is `null` while Draft and is only changed by `billing` payments through `updateGoodsReceiptOutstandingBalance`.
+  - Billing reads and settles goods receipts through the public ports `findGoodsReceiptForPayment`, `findGoodsReceiptsForPaymentsByIds`, `listIssuedGoodsReceiptsForPayments`, `lockGoodsReceiptForPayment` and `updateGoodsReceiptOutstandingBalance` (never through its tables).
 - **Line-level validation issues:** `FieldIssue.field` uses `lines.<index>.productId` (PO), `lines.<index>.purchaseOrderLineId` (receipt), `lines.<index>.quantity`, and `lines.<index>.unitCost`.
 - **Roles (`PLAN → Roles`):**
   - Purchase orders: `admin` and `purchasing` read, write and issue; `warehouse` reads; `sales` gets 403 on every route.

@@ -1,5 +1,5 @@
 import type { DocumentTotals, Money, Rate, Result } from "@cuadre/shared-kernel";
-import type { DbTransaction } from "../../../db/client.ts";
+import type { DbExecutor, DbTransaction } from "../../../db/client.ts";
 import {
   calculateGoodsReceiptTotals,
   calculateGoodsReceiptVesEquivalent,
@@ -30,6 +30,25 @@ export type EnrichedGoodsReceiptSummary = {
   readonly totals: DocumentTotals;
 };
 
+/** The header-only read of a goods receipt that billing needs to settle a payment. */
+export type GoodsReceiptPaymentRef = Pick<
+  StoredGoodsReceipt,
+  | "id"
+  | "purchaseOrderId"
+  | "supplierId"
+  | "currency"
+  | "documentDate"
+  | "supplierInvoiceNumber"
+  | "controlNumber"
+  | "status"
+  | "outstandingBalance"
+>;
+
+export type GoodsReceiptForPayment = GoodsReceiptPaymentRef & {
+  readonly supplierName: string;
+  readonly supplierRif: string;
+};
+
 export function enrichGoodsReceipt(
   receipt: StoredGoodsReceipt,
   order: StoredPurchaseOrder,
@@ -58,11 +77,21 @@ export type GoodsReceiptRepository = {
   ): Promise<Result<StoredGoodsReceipt, "NOT_FOUND" | "DOCUMENT_NOT_DRAFT">>;
   deleteDraft(id: string): Promise<Result<true, "NOT_FOUND" | "DOCUMENT_NOT_DRAFT">>;
   lockForIssue(id: string, tx: DbTransaction): Promise<StoredGoodsReceipt | null>;
-  markIssued(id: string, frozenRate: Rate, tx: DbTransaction): Promise<StoredGoodsReceipt>;
+  markIssued(
+    id: string,
+    frozenRate: Rate,
+    outstandingBalance: Money,
+    tx: DbTransaction,
+  ): Promise<StoredGoodsReceipt>;
   findById(id: string): Promise<StoredGoodsReceipt | null>;
   findByPurchaseOrderId(purchaseOrderId: string): Promise<StoredGoodsReceipt | null>;
   findInvoiceNumbersByIds(ids: readonly string[]): Promise<Map<string, string>>;
   list(params: GoodsReceiptListParams): Promise<{ items: StoredGoodsReceipt[]; total: number }>;
+  findPaymentRef(id: string, tx?: DbExecutor): Promise<GoodsReceiptPaymentRef | null>;
+  findPaymentRefsByIds(ids: readonly string[]): Promise<GoodsReceiptPaymentRef[]>;
+  listIssuedPaymentRefs(): Promise<GoodsReceiptPaymentRef[]>;
+  lockPaymentRef(id: string, tx: DbTransaction): Promise<GoodsReceiptPaymentRef | null>;
+  updateOutstandingBalance(id: string, newBalanceMinor: number, tx: DbTransaction): Promise<void>;
 };
 
 /** What the goods-receipt use cases need from the purchasing module itself. */

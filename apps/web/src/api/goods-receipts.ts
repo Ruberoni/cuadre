@@ -10,7 +10,7 @@ import { z } from "zod";
 import { apiRequest, unwrapOrThrow } from "@/api/client";
 import { KARDEX_QUERY_KEY } from "@/api/kardex";
 
-const GOODS_RECEIPTS_KEY = ["goods-receipts"] as const;
+export const GOODS_RECEIPTS_KEY = ["goods-receipts"] as const;
 const PURCHASE_ORDERS_KEY = ["purchase-orders"] as const;
 
 export function useGoodsReceipts(query: ListGoodsReceiptsQuery, enabled = true) {

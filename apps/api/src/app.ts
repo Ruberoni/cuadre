@@ -74,6 +74,7 @@ export function createApp({
   const billing = createBillingModule({
     db,
     sales,
+    purchasing,
     exchangeRates,
     igtfRatePercent,
     ...(today === undefined ? {} : { today }),

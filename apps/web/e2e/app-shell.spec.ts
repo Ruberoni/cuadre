@@ -22,6 +22,7 @@ test.describe("app shell", () => {
       "Proveedores",
       "Órdenes de compra",
       "Recepciones de mercancía",
+      "Pagos",
       "Kardex",
       "Clientes",
       "Pedidos",
@@ -35,6 +36,7 @@ test.describe("app shell", () => {
       "Proveedores",
       "Órdenes de compra",
       "Recepciones de mercancía",
+      "Pagos",
       "Kardex",
     ],
     warehouse: [
@@ -70,13 +72,14 @@ test.describe("app shell", () => {
     await page.goto("/productos");
 
     const nav = page.getByRole("navigation", { name: "Principal" });
-    await expect(nav.getByRole("link")).toHaveCount(10);
+    await expect(nav.getByRole("link")).toHaveCount(11);
     await expect(nav.getByRole("link")).toHaveText([
       "Productos",
       "Tasas BCV",
       "Proveedores",
       "Órdenes de compra",
       "Recepciones de mercancía",
+      "Pagos",
       "Kardex",
       "Clientes",
       "Pedidos",

@@ -8,6 +8,7 @@ import {
 import { describe, expect, it } from "vitest";
 import {
   type DraftGoodsReceiptInput,
+  reconstituteGoodsReceipt,
   type StoredGoodsReceipt,
   validateDraftGoodsReceipt,
   validateIssueGoodsReceipt,
@@ -234,6 +235,7 @@ describe("validateIssueGoodsReceipt", () => {
       controlNumber: "C-1",
       status: "DRAFT",
       frozenRate: null,
+      outstandingBalance: null,
       lines: [
         {
           id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
@@ -268,5 +270,78 @@ describe("validateIssueGoodsReceipt", () => {
       error: "VALIDATION_ERROR",
       issues: [{ field: "documentDate", code: "DOCUMENT_DATE_IN_FUTURE" }],
     });
+  });
+});
+
+describe("reconstituteGoodsReceipt (payable balance)", () => {
+  const base = {
+    id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    purchaseOrderId: ORDER_ID,
+    supplierId: SUPPLIER_ID,
+    currency: "USD" as const,
+    documentDate: "2026-11-24",
+    supplierInvoiceNumber: "F-1",
+    controlNumber: "C-1",
+    lines: [
+      {
+        id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        position: 0,
+        purchaseOrderLineId: LINE_1,
+        productId: HARINA,
+        quantity: qty("80"),
+        unitCost: cash(720),
+      },
+    ],
+  };
+
+  it("keeps a draft without a payable balance and an issued receipt with one", () => {
+    const draft = reconstituteGoodsReceipt({
+      ...base,
+      status: "DRAFT",
+      frozenRate: null,
+      outstandingBalanceMinor: null,
+    });
+    expect(draft.ok).toBe(true);
+    if (draft.ok) expect(draft.value.outstandingBalance).toBeNull();
+
+    const issued = reconstituteGoodsReceipt({
+      ...base,
+      status: "ISSUED",
+      frozenRate: "36.51230000",
+      outstandingBalanceMinor: 22_600,
+    });
+    expect(issued.ok).toBe(true);
+    if (issued.ok) {
+      expect(issued.value.outstandingBalance).toEqual(cash(22_600));
+    }
+  });
+
+  it("rejects a mismatched status and balance", () => {
+    expect(
+      reconstituteGoodsReceipt({
+        ...base,
+        status: "DRAFT",
+        frozenRate: null,
+        outstandingBalanceMinor: 22_600,
+      }),
+    ).toEqual({ ok: false, error: "INVALID_STORED_GOODS_RECEIPT" });
+
+    expect(
+      reconstituteGoodsReceipt({
+        ...base,
+        status: "ISSUED",
+        frozenRate: "36.51230000",
+        outstandingBalanceMinor: null,
+      }),
+    ).toEqual({ ok: false, error: "INVALID_STORED_GOODS_RECEIPT" });
+
+    expect(
+      reconstituteGoodsReceipt({
+        ...base,
+        status: "ISSUED",
+        frozenRate: "36.51230000",
+        outstandingBalanceMinor: -1,
+      }),
+    ).toEqual({ ok: false, error: "INVALID_STORED_GOODS_RECEIPT" });
   });
 });
