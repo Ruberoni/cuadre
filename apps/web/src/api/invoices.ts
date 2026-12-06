@@ -9,6 +9,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { z } from "zod";
 import { apiRequest, unwrapOrThrow } from "@/api/client";
 import { KARDEX_QUERY_KEY } from "@/api/kardex";
+import { OUTSTANDING_BALANCES_KEY } from "@/api/outstanding-balances";
 
 const INVOICES_KEY = ["invoices"] as const;
 const SALES_ORDERS_KEY = ["sales-orders"] as const;
@@ -95,6 +96,7 @@ export function useIssueInvoice(id: string) {
         void queryClient.invalidateQueries({ queryKey: ["inventory"] });
         void queryClient.invalidateQueries({ queryKey: KARDEX_QUERY_KEY });
         void queryClient.invalidateQueries({ queryKey: ["exchange-rates"] });
+        void queryClient.invalidateQueries({ queryKey: OUTSTANDING_BALANCES_KEY });
       }
     },
   });

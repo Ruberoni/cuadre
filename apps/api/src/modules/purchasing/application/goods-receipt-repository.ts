@@ -49,6 +49,19 @@ export type GoodsReceiptForPayment = GoodsReceiptPaymentRef & {
   readonly supplierRif: string;
 };
 
+/** Read-only projection of an issued goods receipt with a positive balance, for billing balances (ADR-001). */
+export type OutstandingGoodsReceipt = {
+  readonly id: string;
+  readonly supplierInvoiceNumber: string;
+  readonly documentDate: StoredGoodsReceipt["documentDate"];
+  readonly supplierId: string;
+  readonly supplierName: string;
+  readonly supplierRif: string;
+  readonly currency: StoredGoodsReceipt["currency"];
+  readonly total: Money;
+  readonly outstandingBalance: Money;
+};
+
 export function enrichGoodsReceipt(
   receipt: StoredGoodsReceipt,
   order: StoredPurchaseOrder,
@@ -90,6 +103,7 @@ export type GoodsReceiptRepository = {
   findPaymentRef(id: string, tx?: DbExecutor): Promise<GoodsReceiptPaymentRef | null>;
   findPaymentRefsByIds(ids: readonly string[]): Promise<GoodsReceiptPaymentRef[]>;
   listIssuedPaymentRefs(): Promise<GoodsReceiptPaymentRef[]>;
+  listOutstanding(): Promise<StoredGoodsReceipt[]>;
   lockPaymentRef(id: string, tx: DbTransaction): Promise<GoodsReceiptPaymentRef | null>;
   updateOutstandingBalance(id: string, newBalanceMinor: number, tx: DbTransaction): Promise<void>;
 };

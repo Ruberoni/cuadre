@@ -113,6 +113,19 @@ export type InvoiceForReceipt = {
   readonly outstandingBalance: Money | null;
 };
 
+/** Read-only projection of an issued invoice with a positive balance, for billing balances (ADR-001). */
+export type OutstandingInvoice = {
+  readonly id: string;
+  readonly invoiceNumber: string;
+  readonly documentDate: StoredInvoice["documentDate"];
+  readonly customerId: string;
+  readonly customerLegalName: string;
+  readonly customerRif: string;
+  readonly currency: StoredInvoice["currency"];
+  readonly total: Money;
+  readonly outstandingBalance: Money;
+};
+
 export type InvoiceRepository = {
   insert(invoice: ValidatedDraftInvoice): Promise<Result<StoredInvoice, "INVOICE_ALREADY_EXISTS">>;
   updateDraft(
@@ -149,6 +162,7 @@ export type InvoiceRepository = {
   findInvoiceForReceipt(id: string, tx?: DbExecutor): Promise<InvoiceForReceipt | null>;
   findInvoicesForReceiptsByIds(ids: readonly string[]): Promise<Map<string, InvoiceForReceipt>>;
   listIssuedInvoicesForReceipts(): Promise<readonly InvoiceForReceipt[]>;
+  listOutstandingInvoices(): Promise<readonly OutstandingInvoice[]>;
   lockInvoiceForReceipt(id: string, tx: DbTransaction): Promise<InvoiceForReceipt | null>;
   updateInvoiceOutstandingBalance(
     id: string,

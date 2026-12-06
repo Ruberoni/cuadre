@@ -19,6 +19,7 @@ test.describe("app shell", () => {
     admin: [
       "Productos",
       "Tasas BCV",
+      "Saldos pendientes",
       "Proveedores",
       "Órdenes de compra",
       "Recepciones de mercancía",
@@ -29,10 +30,19 @@ test.describe("app shell", () => {
       "Facturas",
       "Cobros",
     ],
-    sales: ["Productos", "Tasas BCV", "Clientes", "Pedidos", "Facturas", "Cobros"],
+    sales: [
+      "Productos",
+      "Tasas BCV",
+      "Saldos pendientes",
+      "Clientes",
+      "Pedidos",
+      "Facturas",
+      "Cobros",
+    ],
     purchasing: [
       "Productos",
       "Tasas BCV",
+      "Saldos pendientes",
       "Proveedores",
       "Órdenes de compra",
       "Recepciones de mercancía",
@@ -72,10 +82,11 @@ test.describe("app shell", () => {
     await page.goto("/productos");
 
     const nav = page.getByRole("navigation", { name: "Principal" });
-    await expect(nav.getByRole("link")).toHaveCount(11);
+    await expect(nav.getByRole("link")).toHaveCount(12);
     await expect(nav.getByRole("link")).toHaveText([
       "Productos",
       "Tasas BCV",
+      "Saldos pendientes",
       "Proveedores",
       "Órdenes de compra",
       "Recepciones de mercancía",

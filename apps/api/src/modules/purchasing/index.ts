@@ -11,8 +11,10 @@ import type { PartnersModule } from "../partners/index.ts";
 import type {
   GoodsReceiptForPayment,
   GoodsReceiptPaymentRef,
+  OutstandingGoodsReceipt,
 } from "./application/goods-receipt-repository.ts";
 import type { PurchasingLookups } from "./application/purchase-order-repository.ts";
+import { calculateGoodsReceiptTotals } from "./domain/goods-receipt.ts";
 import { createGoodsReceiptRoutes } from "./http/goods-receipts.routes.ts";
 import { createPurchaseOrderRoutes } from "./http/purchase-orders.routes.ts";
 import { createDrizzleGoodsReceiptRepository } from "./infrastructure/drizzle-goods-receipt-repository.ts";
@@ -109,6 +111,40 @@ export function createPurchasingModule({
     /** Issued goods receipts with their payable balance, for the billing seed (ADR-001). */
     listIssuedGoodsReceiptsForPayments: async () =>
       toGoodsReceiptsForPayments(await goodsReceiptRepository.listIssuedPaymentRefs()),
+    /** Issued goods receipts with a positive balance, for billing outstanding balances (ADR-001). */
+    listOutstandingGoodsReceipts: async (): Promise<readonly OutstandingGoodsReceipt[]> => {
+      const receipts = await goodsReceiptRepository.listOutstanding();
+      if (receipts.length === 0) return [];
+      const [suppliersById, productsById] = await Promise.all([
+        partners.findSuppliersByIds(receipts.map((receipt) => receipt.supplierId)),
+        catalog.findProductsByIds(
+          receipts.flatMap((receipt) => receipt.lines.map((line) => line.productId)),
+        ),
+      ]);
+      return receipts.map((receipt) => {
+        const supplier = suppliersById.get(receipt.supplierId);
+        if (supplier === undefined) {
+          throw new Error(
+            `Supplier ${receipt.supplierId} of goods receipt ${receipt.id} not found`,
+          );
+        }
+        if (receipt.outstandingBalance === null) {
+          throw new Error(`Issued goods receipt ${receipt.id} is missing outstanding balance`);
+        }
+        const totals = calculateGoodsReceiptTotals(receipt, productsById);
+        return {
+          id: receipt.id,
+          supplierInvoiceNumber: receipt.supplierInvoiceNumber,
+          documentDate: receipt.documentDate,
+          supplierId: receipt.supplierId,
+          supplierName: supplier.name,
+          supplierRif: supplier.rif,
+          currency: receipt.currency,
+          total: totals.total,
+          outstandingBalance: receipt.outstandingBalance,
+        };
+      });
+    },
     /** Lock a goods receipt row for payment issuing inside the caller transaction (ADR-008). */
     lockGoodsReceiptForPayment: async (id: string, tx: DbTransaction) => {
       const ref = await goodsReceiptRepository.lockPaymentRef(id, tx);

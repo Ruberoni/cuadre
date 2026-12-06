@@ -13,6 +13,7 @@ import type {
   ReceiptExchangeRatesPort,
   ReceiptInvoicePort,
 } from "./application/receipt-repository.ts";
+import { createOutstandingBalanceRoutes } from "./http/outstanding-balances.routes.ts";
 import { createPaymentRoutes } from "./http/payments.routes.ts";
 import { createReceiptRoutes } from "./http/receipts.routes.ts";
 import { createDrizzlePaymentRepository } from "./infrastructure/drizzle-payment-repository.ts";
@@ -34,6 +35,7 @@ export function createBillingModule({
     | "findInvoiceForReceipt"
     | "findInvoicesForReceiptsByIds"
     | "listIssuedInvoicesForReceipts"
+    | "listOutstandingInvoices"
     | "lockInvoiceForReceipt"
     | "updateInvoiceOutstandingBalance"
   >;
@@ -42,6 +44,7 @@ export function createBillingModule({
     | "findGoodsReceiptForPayment"
     | "findGoodsReceiptsForPaymentsByIds"
     | "listIssuedGoodsReceiptsForPayments"
+    | "listOutstandingGoodsReceipts"
     | "lockGoodsReceiptForPayment"
     | "updateGoodsReceiptOutstandingBalance"
   >;
@@ -99,6 +102,13 @@ export function createBillingModule({
     createReceiptRoutes(db, deps, exchangeRatesPort, igtfRatePercent, resolvedToday),
   );
   routes.route("/", createPaymentRoutes(db, paymentDeps, exchangeRatesPort, resolvedToday));
+  routes.route(
+    "/",
+    createOutstandingBalanceRoutes(
+      { listOutstandingInvoices: () => sales.listOutstandingInvoices() },
+      { listOutstandingGoodsReceipts: () => purchasing.listOutstandingGoodsReceipts() },
+    ),
+  );
 
   return {
     /** Mounted by the app under `/api`. */

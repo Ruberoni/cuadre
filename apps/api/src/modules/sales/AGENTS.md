@@ -9,7 +9,7 @@ domain/           pure rules, no I/O: sales-order.ts, invoice.ts (use @cuadre/sh
 application/      one use case per file (create, update, delete, get, list, issue) + repository ports
 infrastructure/   sales-orders.table.ts, invoices.table.ts (Drizzle, schema `sales`), Drizzle repositories, idempotent demo seeds
 http/             Hono/OpenAPI routes (`/sales-orders`, `/invoices`), DTO mappers, exhaustive error-to-status maps
-index.ts          the ONLY public API: createSalesModule({ db, partners, catalog, exchangeRates, inventory, business, today }) -> { routes, findInvoiceNumbersByIds, seed }
+index.ts          the ONLY public API: createSalesModule({ db, partners, catalog, exchangeRates, inventory, business, today }) -> { routes, findInvoiceNumbersByIds, findInvoiceForReceipt, findInvoicesForReceiptsByIds, listIssuedInvoicesForReceipts, listOutstandingInvoices, lockInvoiceForReceipt, updateInvoiceOutstandingBalance, seed }
 ```
 
 ## Local rules
