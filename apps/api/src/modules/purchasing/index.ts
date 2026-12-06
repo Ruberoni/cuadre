@@ -157,8 +157,8 @@ export function createPurchasingModule({
       tx: DbTransaction,
     ) => goodsReceiptRepository.updateOutstandingBalance(id, newBalanceMinor, tx),
     /**
-     * Loads the fictitious demo purchase orders (2 drafts + 2 issued, one of them received through
-     * an issued goods receipt); safe to run again.
+     * Loads the fictitious demo purchase orders (2 drafts + 4 issued, three of them received
+     * through issued goods receipts); safe to run again.
      */
     seed: async () => {
       const purchaseOrders = await seedPurchaseOrders(
