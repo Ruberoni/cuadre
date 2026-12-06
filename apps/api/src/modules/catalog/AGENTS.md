@@ -1,6 +1,6 @@
 # AGENTS.md — `catalog` module
 
-Products: create and list (edit is #36). This is the **template module**: copy its layout and patterns for the next one, and keep it the reference when a pattern changes. Root rules in [`/AGENTS.md`](../../../../../AGENTS.md) apply; this file only adds what is local.
+Products: create, edit and list. This is the **template module**: copy its layout and patterns for the next one, and keep it the reference when a pattern changes. Root rules in [`/AGENTS.md`](../../../../../AGENTS.md) apply; this file only adds what is local.
 
 ## Layout
 
