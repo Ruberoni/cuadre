@@ -52,3 +52,26 @@ test("opening the new-product URL and saving shows that only an administrator ca
   await expect(alert).toBeFocused();
   await expect(page).toHaveURL(/\/productos\/nuevo/);
 });
+
+test("opening an edit-product URL and saving shows that only an administrator can", async ({
+  page,
+  request,
+}) => {
+  const product = await givenProduct(request, {
+    sku: "HAR-PAN-1K",
+    name: "Harina de maíz precocida 1 kg",
+    unitOfMeasure: "BULK",
+    minorUnits: 145,
+    taxRate: "EXEMPT",
+  });
+
+  await page.goto(`/productos/${product.id}`);
+  await expect(page.getByLabel("Precio de venta")).toHaveValue("1,45");
+  await page.getByLabel("Precio de venta").fill("1,60");
+  await page.getByRole("button", { name: "Guardar producto" }).click();
+
+  const alert = page.getByRole("alert");
+  await expect(alert).toHaveText("Solo un administrador puede crear o editar productos.");
+  await expect(alert).toBeFocused();
+  await expect(page).toHaveURL(`/productos/${product.id}`);
+});

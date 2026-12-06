@@ -11,11 +11,20 @@ type NewProduct = {
   taxRate?: "GENERAL" | "REDUCED" | "EXEMPT";
 };
 
+type CreatedProduct = {
+  id: string;
+  sku: string;
+  name: string;
+};
+
 /**
  * Creates a product through the API, the way the acceptance examples say "Given X exists". Signs
  * the request context in as the seeded admin first (the API needs a session).
  */
-export async function givenProduct(request: APIRequestContext, product: NewProduct): Promise<void> {
+export async function givenProduct(
+  request: APIRequestContext,
+  product: NewProduct,
+): Promise<CreatedProduct> {
   await signInRequest(request, apiUrl);
   const response = await request.post(`${apiUrl}/api/products`, {
     data: {
@@ -27,4 +36,5 @@ export async function givenProduct(request: APIRequestContext, product: NewProdu
     },
   });
   if (!response.ok()) throw new Error(`Could not create ${product.sku}: ${response.status()}`);
+  return (await response.json()) as CreatedProduct;
 }
