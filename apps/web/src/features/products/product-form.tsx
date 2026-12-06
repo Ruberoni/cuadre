@@ -9,7 +9,7 @@ import {
 } from "@cuadre/contracts";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import type { ApiResult } from "@/api/client";
@@ -97,11 +97,10 @@ export function ProductForm({
   const [formError, setFormError] = useState<string | undefined>(undefined);
   const alertRef = useRef<HTMLDivElement>(null);
 
-  const form = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
-    defaultValues:
+  const initialValues = useMemo<FormValues | undefined>(
+    () =>
       initialProduct === undefined
-        ? { sku: "", name: "", unitOfMeasure: "", salePrice: "", taxRate: "GENERAL" }
+        ? undefined
         : {
             sku: initialProduct.sku,
             name: initialProduct.name,
@@ -109,6 +108,21 @@ export function ProductForm({
             salePrice: formatAmount(initialProduct.salePrice.minorUnits),
             taxRate: initialProduct.taxRate,
           },
+    [initialProduct],
+  );
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: initialValues ?? {
+      sku: "",
+      name: "",
+      unitOfMeasure: "",
+      salePrice: "",
+      taxRate: "GENERAL",
+    },
+    ...(initialValues === undefined
+      ? {}
+      : { values: initialValues, resetOptions: { keepDirtyValues: true } }),
   });
   const { setFocus } = form;
 
