@@ -168,6 +168,6 @@ describe("createSupplierUseCase & listSuppliersUseCase", () => {
     const suppliers = await listSuppliersUseCase(partners, { sort: "name", order: "asc", page: 1 });
     const customers = await listCustomersUseCase(partners, { sort: "name", order: "asc", page: 1 });
     expect(suppliers.total).toBe(5);
-    expect(customers.total).toBe(5);
+    expect(customers.total).toBe(7);
   });
 });

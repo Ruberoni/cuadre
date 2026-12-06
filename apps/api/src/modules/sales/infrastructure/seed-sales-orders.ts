@@ -15,8 +15,9 @@ export type SeedSalesSources = {
 };
 
 /**
- * Seeds 2 realistic demo draft sales orders and 1 issued sales order (with frozen BCV rate)
- * through the real use cases. Idempotent: skips if any sales orders already exist.
+ * Seeds 2 realistic demo draft sales orders and 3 issued sales orders (all dated in the past and
+ * using products already stocked by `today - 18`) through the real use cases. Idempotent: skips if
+ * any sales orders already exist.
  */
 export async function seedSalesOrders(
   db: Db,
@@ -37,18 +38,21 @@ export async function seedSalesOrders(
 
   const esquinaId = customerByRif.get("J-40987654-3");
   const progresoId = customerByRif.get("J-30812345-5");
+  const llanosId = customerByRif.get("J-29876543-7");
   const harina = productBySku.get("HAR-PAN-1K");
+  const arroz = productBySku.get("ARR-BLA-1K");
   const atun = productBySku.get("ATU-LAT-170");
   const cafe = productBySku.get("CAF-MOL-250");
+  const papel = productBySku.get("PAP-HIG-12");
 
-  if (!esquinaId || !progresoId || !harina || !atun || !cafe) {
+  if (!esquinaId || !progresoId || !llanosId || !harina || !arroz || !atun || !cafe || !papel) {
     return 0;
   }
 
   const drafts = [
     {
       customerId: esquinaId,
-      documentDate: today,
+      documentDate: addDays(today, -2),
       lines: [
         {
           productId: harina.id,
@@ -84,13 +88,11 @@ export async function seedSalesOrders(
     created += 1;
   }
 
-  // Seed 1 issued sales order dated 2 days ago so its rate freezes without locking today's rate.
-  const issuedDraft = await createSalesOrderUseCase(
-    repository,
-    lookups,
+  // Three issued sales orders: oldest two are invoiced (USD + VES), third stays open to invoice.
+  const issuedSpecs = [
     {
       customerId: esquinaId,
-      documentDate: addDays(today, -2),
+      documentDate: addDays(today, -12),
       lines: [
         {
           productId: harina.id,
@@ -104,28 +106,30 @@ export async function seedSalesOrders(
         },
       ],
     },
-    today,
-  );
-  if (!issuedDraft.ok) {
-    throw new Error(`Demo issued sales order failed validation: ${JSON.stringify(issuedDraft)}`);
-  }
-  const issued = await issueSalesOrderUseCase(
-    { db, repository, lookups, exchangeRates },
-    issuedDraft.value.order.id,
-    today,
-  );
-  if (!issued.ok) {
-    throw new Error(`Demo sales order failed issue: ${JSON.stringify(issued)}`);
-  }
-  created += 1;
-
-  // Seed a second issued sales order so one issued order remains open to invoice after demo invoice seed.
-  const secondIssuedDraft = await createSalesOrderUseCase(
-    repository,
-    lookups,
     {
       customerId: progresoId,
-      documentDate: addDays(today, -2),
+      documentDate: addDays(today, -7),
+      lines: [
+        {
+          productId: arroz.id,
+          quantity: "15",
+          unitPrice: { minorUnits: arroz.salePrice.minorUnits, currency: "USD" },
+        },
+        {
+          productId: cafe.id,
+          quantity: "10",
+          unitPrice: { minorUnits: cafe.salePrice.minorUnits, currency: "USD" },
+        },
+        {
+          productId: papel.id,
+          quantity: "5",
+          unitPrice: { minorUnits: papel.salePrice.minorUnits, currency: "USD" },
+        },
+      ],
+    },
+    {
+      customerId: llanosId,
+      documentDate: addDays(today, -3),
       lines: [
         {
           productId: harina.id,
@@ -139,22 +143,23 @@ export async function seedSalesOrders(
         },
       ],
     },
-    today,
-  );
-  if (!secondIssuedDraft.ok) {
-    throw new Error(
-      `Second demo issued sales order failed validation: ${JSON.stringify(secondIssuedDraft)}`,
+  ];
+
+  for (const spec of issuedSpecs) {
+    const draft = await createSalesOrderUseCase(repository, lookups, spec, today);
+    if (!draft.ok) {
+      throw new Error(`Demo issued sales order failed validation: ${JSON.stringify(draft)}`);
+    }
+    const issued = await issueSalesOrderUseCase(
+      { db, repository, lookups, exchangeRates },
+      draft.value.order.id,
+      today,
     );
+    if (!issued.ok) {
+      throw new Error(`Demo sales order failed issue: ${JSON.stringify(issued)}`);
+    }
+    created += 1;
   }
-  const secondIssued = await issueSalesOrderUseCase(
-    { db, repository, lookups, exchangeRates },
-    secondIssuedDraft.value.order.id,
-    today,
-  );
-  if (!secondIssued.ok) {
-    throw new Error(`Second demo sales order failed issue: ${JSON.stringify(secondIssued)}`);
-  }
-  created += 1;
 
   return created;
 }

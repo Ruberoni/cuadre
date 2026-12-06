@@ -81,12 +81,15 @@ const DEMO_CUSTOMERS: readonly CustomerInput[] = [
   },
 ];
 
+/** Existing demo suppliers that are also customers (one partner per RIF, both roles). */
+const SHARED_PARTNER_RIFS: readonly string[] = ["J-29876543-7", "J-40512345-1"];
+
 export async function seedPartners(partners: PartnerRepository): Promise<number> {
   let created = 0;
   for (const supplier of DEMO_SUPPLIERS) {
     const result = await createSupplierUseCase(partners, supplier);
     if (result.ok) {
-      created += 1;
+      if (!result.promoted) created += 1;
     } else if (result.error !== "RIF_ALREADY_EXISTS") {
       throw new Error(`Demo supplier ${supplier.rif} failed validation: ${result.error}`);
     }
@@ -94,9 +97,24 @@ export async function seedPartners(partners: PartnerRepository): Promise<number>
   for (const customer of DEMO_CUSTOMERS) {
     const result = await createCustomerUseCase(partners, customer);
     if (result.ok) {
-      created += 1;
+      if (!result.promoted) created += 1;
     } else if (result.error !== "RIF_ALREADY_EXISTS") {
       throw new Error(`Demo customer ${customer.rif} failed validation: ${result.error}`);
+    }
+  }
+  for (const rif of SHARED_PARTNER_RIFS) {
+    const supplier = DEMO_SUPPLIERS.find((item) => item.rif === rif);
+    if (supplier === undefined) {
+      throw new Error(`Shared partner RIF ${rif} not found in DEMO_SUPPLIERS`);
+    }
+    const result = await createCustomerUseCase(partners, {
+      ...supplier,
+      confirmExistingPartner: true,
+    });
+    if (result.ok) {
+      if (!result.promoted) created += 1;
+    } else if (result.error !== "RIF_ALREADY_EXISTS") {
+      throw new Error(`Shared partner ${rif} failed customer promotion: ${result.error}`);
     }
   }
   return created;

@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { todayCaracas } from "@cuadre/shared-kernel";
 import { createAuthFromConfig, seedUsers } from "../auth/index.ts";
 import { type Config, loadConfig } from "../config.ts";
 import { createBillingModule } from "../modules/billing/index.ts";
@@ -16,7 +17,7 @@ import { createDb } from "./client.ts";
  */
 export async function runSeed(
   config: Config,
-  { usersOnly = false }: { usersOnly?: boolean } = {},
+  { usersOnly = false, today }: { usersOnly?: boolean; today?: () => string } = {},
 ): Promise<{
   users: number;
   products: number;
@@ -31,11 +32,14 @@ export async function runSeed(
 }> {
   // The seeded users have a published test password: never on a production database.
   if (config.NODE_ENV === "production") throw new Error("Refusing to seed in production.");
+  // Pin one calendar date for the entire seed run so modules stay consistent even across midnight.
+  const seedToday = today ? today() : todayCaracas();
+  const fixedToday = () => seedToday;
   const { db, close } = createDb(config.DATABASE_URL);
   try {
     const users = await seedUsers(db, createAuthFromConfig(db, config));
     const catalog = createCatalogModule({ db });
-    const exchangeRatesModule = createExchangeRatesModule({ db });
+    const exchangeRatesModule = createExchangeRatesModule({ db, today: fixedToday });
     const partnersModule = createPartnersModule({ db });
     const inventoryModule = createInventoryModule({ db });
     const purchasing = createPurchasingModule({
@@ -44,6 +48,7 @@ export async function runSeed(
       catalog,
       exchangeRates: exchangeRatesModule,
       inventory: inventoryModule,
+      today: fixedToday,
     });
     const sales = createSalesModule({
       db,
@@ -52,6 +57,7 @@ export async function runSeed(
       exchangeRates: exchangeRatesModule,
       inventory: inventoryModule,
       business: config.business,
+      today: fixedToday,
     });
     const billing = createBillingModule({
       db,
@@ -59,6 +65,7 @@ export async function runSeed(
       purchasing,
       exchangeRates: exchangeRatesModule,
       igtfRatePercent: config.IGTF_RATE_PERCENT,
+      today: fixedToday,
     });
 
     const products = usersOnly ? 0 : await catalog.seed();

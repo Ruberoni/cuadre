@@ -1,4 +1,4 @@
-import { type CalendarDate, money } from "@cuadre/shared-kernel";
+import { addDays, type CalendarDate, money } from "@cuadre/shared-kernel";
 import type { Db } from "../../../db/client.ts";
 import { createPaymentUseCase } from "../application/create-payment.ts";
 import {
@@ -12,8 +12,9 @@ import type {
 } from "../application/payment-repository.ts";
 
 /**
- * Seeds a realistic partial payment against the first issued goods receipt with an outstanding
- * balance. Idempotent: skips if any payments already exist.
+ * Seeds a realistic partial USD payment against the first issued USD goods receipt with an
+ * outstanding balance. Dated in the past so today's BCV rate stays unfrozen. Idempotent: skips if
+ * any payments already exist.
  */
 export async function seedPayments(
   deps: {
@@ -29,7 +30,9 @@ export async function seedPayments(
   const issuedGoodsReceipts = await deps.goodsReceipts.listIssuedGoodsReceiptsForPayments();
   const target = issuedGoodsReceipts.find(
     (receipt) =>
-      receipt.outstandingBalance !== null && receipt.outstandingBalance.minorUnits >= 200,
+      receipt.currency === "USD" &&
+      receipt.outstandingBalance !== null &&
+      receipt.outstandingBalance.minorUnits >= 200,
   );
   if (target === undefined || target.outstandingBalance === null) return 0;
 
@@ -38,21 +41,23 @@ export async function seedPayments(
     goodsReceipts: deps.goodsReceipts,
   };
 
-  // Record a partial payment for half of the receipt's balance in its currency.
-  const partial = money(Math.floor(target.outstandingBalance.minorUnits / 2), target.currency);
+  // Record a partial USD payment dated 8 days ago for half of the receipt's balance.
+  const partial = money(Math.floor(target.outstandingBalance.minorUnits / 2), "USD");
   if (!partial.ok || partial.value.minorUnits <= 0) return 0;
 
   const created = await createPaymentUseCase(
     paymentDeps,
     {
       goodsReceiptId: target.id,
-      documentDate: today,
-      currency: target.currency,
+      documentDate: addDays(today, -8),
+      currency: "USD",
       amountMinor: partial.value.minorUnits,
     },
     today,
   );
-  if (!created.ok) return 0;
+  if (!created.ok) {
+    throw new Error(`Demo payment failed validation: ${JSON.stringify(created)}`);
+  }
 
   const issued = await issuePaymentUseCase(
     {
@@ -66,7 +71,7 @@ export async function seedPayments(
   if (!issued.ok) {
     // Do not leave a draft behind: `count() > 0` would stop the next seed from retrying.
     await deps.repository.deleteDraft(created.value.payment.id);
-    return 0;
+    throw new Error(`Demo payment failed issue: ${JSON.stringify(issued)}`);
   }
   return 1;
 }

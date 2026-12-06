@@ -38,11 +38,14 @@ export async function seedPurchaseOrders(
 
   const andinaId = supplierByRif.get("J-30123456-1");
   const surId = supplierByRif.get("J-40234567-4");
+  const llanosId = supplierByRif.get("J-29876543-7");
   const harinaId = productBySku.get("HAR-PAN-1K");
   const atunId = productBySku.get("ATU-LAT-170");
   const polloId = productBySku.get("POL-FRE-KG");
+  const arrozId = productBySku.get("ARR-BLA-1K");
+  const cafeId = productBySku.get("CAF-MOL-250");
 
-  if (!andinaId || !surId || !harinaId || !atunId || !polloId) {
+  if (!andinaId || !surId || !llanosId || !harinaId || !atunId || !polloId || !arrozId || !cafeId) {
     return 0;
   }
 
@@ -51,7 +54,7 @@ export async function seedPurchaseOrders(
     {
       supplierId: andinaId,
       currency: "USD" as const,
-      documentDate: today,
+      documentDate: addDays(today, -2),
       lines: [
         {
           productId: harinaId,
@@ -61,7 +64,7 @@ export async function seedPurchaseOrders(
         {
           productId: atunId,
           quantity: "50",
-          unitCost: { minorUnits: 200, currency: "USD" as const },
+          unitCost: { minorUnits: 165, currency: "USD" as const },
         },
       ],
     },
@@ -73,7 +76,7 @@ export async function seedPurchaseOrders(
         {
           productId: polloId,
           quantity: "12.5",
-          unitCost: { minorUnits: 18500, currency: "VES" as const },
+          unitCost: { minorUnits: 12000, currency: "VES" as const },
         },
       ],
     },
@@ -87,24 +90,24 @@ export async function seedPurchaseOrders(
     created += 1;
   }
 
-  // Seed 1 issued USD purchase order dated 2 days ago so its rate freezes without locking today's rate.
+  // Seed 1 open issued USD purchase order dated 3 days ago so warehouse has an order to receive.
   const issuedDraft = await createPurchaseOrderUseCase(
     repository,
     lookups,
     {
-      supplierId: andinaId,
+      supplierId: llanosId,
       currency: "USD",
-      documentDate: addDays(today, -2),
+      documentDate: addDays(today, -3),
       lines: [
         {
-          productId: harinaId,
-          quantity: "80",
-          unitCost: { minorUnits: 110, currency: "USD" },
+          productId: arrozId,
+          quantity: "40",
+          unitCost: { minorUnits: 105, currency: "USD" },
         },
         {
-          productId: atunId,
-          quantity: "25",
-          unitCost: { minorUnits: 200, currency: "USD" },
+          productId: cafeId,
+          quantity: "20",
+          unitCost: { minorUnits: 290, currency: "USD" },
         },
       ],
     },
