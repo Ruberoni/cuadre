@@ -193,12 +193,12 @@ describe("lookup, freeze, and correct", () => {
 });
 
 describe("seedExchangeRates", () => {
-  it("loads 5 rates and is idempotent on repeat runs", async () => {
+  it("loads 30 rates and is idempotent on repeat runs", async () => {
     const first = await seedExchangeRates(rates, today);
     const second = await seedExchangeRates(rates, today);
 
-    expect(first).toBe(5);
+    expect(first).toBe(30);
     expect(second).toBe(0);
-    expect((await listExchangeRatesUseCase(rates, { page: 1 })).total).toBe(5);
+    expect((await listExchangeRatesUseCase(rates, { page: 1 })).total).toBe(30);
   });
 });

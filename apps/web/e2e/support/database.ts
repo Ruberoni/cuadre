@@ -1,4 +1,8 @@
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import postgres from "postgres";
+
+const repoRoot = fileURLToPath(new URL("../../../..", import.meta.url));
 
 export const e2eDatabaseUrl =
   process.env.DATABASE_URL_E2E ?? "postgres://cuadre:cuadre@127.0.0.1:5433/cuadre_e2e";
@@ -36,4 +40,26 @@ export async function forgetSessions(): Promise<void> {
   await withE2eDatabase(async (sql) => {
     await sql`delete from auth.sessions`;
   });
+}
+
+/**
+ * Resets the E2E database and runs the real seed (`pnpm --filter @cuadre/api db:seed`), so
+ * full-flow tests start from the exact same fresh seeded state as `pnpm verify`.
+ */
+export async function seedDatabase(): Promise<void> {
+  await resetDatabase();
+  const result = spawnSync("pnpm --filter @cuadre/api db:seed", {
+    cwd: repoRoot,
+    shell: true,
+    env: { ...process.env, DATABASE_URL: e2eDatabaseUrl },
+    encoding: "utf8",
+  });
+  if (result.error) {
+    throw new Error(`Failed to run database seed: ${result.error.message}`);
+  }
+  if (result.status !== 0) {
+    throw new Error(
+      `Database seed exited with status ${result.status}.\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}`,
+    );
+  }
 }

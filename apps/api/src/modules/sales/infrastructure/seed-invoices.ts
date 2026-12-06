@@ -1,4 +1,4 @@
-import { addDays, type CalendarDate } from "@cuadre/shared-kernel";
+import type { CalendarDate } from "@cuadre/shared-kernel";
 import type { Db } from "../../../db/client.ts";
 import type { InventoryModule } from "../../inventory/index.ts";
 import { createInvoiceUseCase } from "../application/create-invoice.ts";
@@ -8,9 +8,9 @@ import type { IssueSalesOrderExchangeRates } from "../application/issue-sales-or
 import type { SalesOrderRepository } from "../application/sales-order-repository.ts";
 
 /**
- * Seeds 1 issued USD invoice from the oldest issued sales order through the real use cases,
- * leaving the second issued sales order open to invoice in manual/E2E testing. Idempotent: skips
- * if any invoices already exist.
+ * Seeds 2 issued invoices (1 USD from the oldest issued sales order, 1 VES from the second oldest)
+ * through the real use cases, leaving the newest issued sales order open to invoice. Idempotent:
+ * skips if any invoices already exist.
  */
 export async function seedInvoices(
   deps: InvoiceDeps & {
@@ -24,26 +24,33 @@ export async function seedInvoices(
   if ((await deps.repository.count()) > 0) return 0;
 
   const { items: orders } = await deps.orderRepository.list({ page: 1, pageSize: 25 });
-  const targetOrder = [...orders].reverse().find((order) => order.status === "ISSUED");
-  if (targetOrder === undefined) return 0;
+  const issuedOrders = [...orders].reverse().filter((order) => order.status === "ISSUED");
+  const currencies: readonly ("USD" | "VES")[] = ["USD", "VES"];
 
-  const draft = await createInvoiceUseCase(
-    deps,
-    {
-      salesOrderId: targetOrder.id,
-      currency: "USD",
-      documentDate: addDays(today, -2),
-    },
-    today,
-  );
-  if (!draft.ok) {
-    throw new Error(`Demo invoice failed validation: ${JSON.stringify(draft)}`);
+  let created = 0;
+  for (const [index, currency] of currencies.entries()) {
+    const targetOrder = issuedOrders[index];
+    if (targetOrder === undefined) break;
+
+    const draft = await createInvoiceUseCase(
+      deps,
+      {
+        salesOrderId: targetOrder.id,
+        currency,
+        documentDate: targetOrder.documentDate,
+      },
+      today,
+    );
+    if (!draft.ok) {
+      throw new Error(`Demo ${currency} invoice failed validation: ${JSON.stringify(draft)}`);
+    }
+
+    const issued = await issueInvoiceUseCase(deps, draft.value.invoice.id, today);
+    if (!issued.ok) {
+      throw new Error(`Demo ${currency} invoice failed issue: ${JSON.stringify(issued)}`);
+    }
+    created += 1;
   }
 
-  const issued = await issueInvoiceUseCase(deps, draft.value.invoice.id, today);
-  if (!issued.ok) {
-    throw new Error(`Demo invoice failed issue: ${JSON.stringify(issued)}`);
-  }
-
-  return 1;
+  return created;
 }

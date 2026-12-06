@@ -1,4 +1,4 @@
-import type { CalendarDate } from "@cuadre/shared-kernel";
+import { addDays, type CalendarDate } from "@cuadre/shared-kernel";
 import type { Db } from "../../../db/client.ts";
 import { createReceiptUseCase } from "../application/create-receipt.ts";
 import { issueReceiptUseCase } from "../application/issue-receipt.ts";
@@ -10,7 +10,8 @@ import type {
 } from "../application/receipt-repository.ts";
 
 /**
- * Seeds a realistic partial receipt against the first issued invoice with an outstanding balance.
+ * Seeds a realistic partial USD receipt (charging 3% IGTF on top) against the first issued USD
+ * invoice with an outstanding balance. Dated in the past so today's BCV rate stays unfrozen.
  * Idempotent: skips if any receipts already exist.
  */
 export async function seedReceipts(
@@ -35,7 +36,10 @@ export async function seedReceipts(
 
   const issuedInvoices = await deps.invoices.listIssuedInvoicesForReceipts();
   const target = issuedInvoices.find(
-    (inv) => inv.outstandingBalance !== null && inv.outstandingBalance.minorUnits >= 200,
+    (inv) =>
+      inv.currency === "USD" &&
+      inv.outstandingBalance !== null &&
+      inv.outstandingBalance.minorUnits >= 200,
   );
   if (target === undefined || target.outstandingBalance === null) return 0;
 
@@ -44,19 +48,21 @@ export async function seedReceipts(
     invoices: deps.invoices,
   };
 
-  // Record a partial receipt for half of the invoice's balance in its currency.
+  // Record a partial USD receipt dated 5 days ago for half of the invoice's balance.
   const partialMinor = Math.floor(target.outstandingBalance.minorUnits / 2);
   const created = await createReceiptUseCase(
     receiptDeps,
     {
       invoiceId: target.id,
-      documentDate: today,
-      currency: target.currency,
+      documentDate: addDays(today, -5),
+      currency: "USD",
       amountMinor: partialMinor,
     },
     today,
   );
-  if (!created.ok) return 0;
+  if (!created.ok) {
+    throw new Error(`Demo receipt failed validation: ${JSON.stringify(created)}`);
+  }
 
   const issued = await issueReceiptUseCase(
     {
@@ -68,5 +74,9 @@ export async function seedReceipts(
     created.value.receipt.id,
     today,
   );
-  return issued.ok ? 1 : 0;
+  if (!issued.ok) {
+    await deps.repository.deleteDraft(created.value.receipt.id);
+    throw new Error(`Demo receipt failed issue: ${JSON.stringify(issued)}`);
+  }
+  return 1;
 }
