@@ -1,7 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 import { formatMoney, NBSP } from "../../src/lib/format/index.ts";
 import { signIn } from "../support/auth.ts";
+import { givenCustomer } from "../support/customers.ts";
 import { resetDatabase } from "../support/database.ts";
+import { givenExchangeRate } from "../support/exchange-rates.ts";
 import { apiUrl, givenProduct } from "../support/products.ts";
 
 const GENERAL_16 = `General 16${NBSP}%`;
@@ -101,6 +103,124 @@ test.describe("create a product", () => {
     await submit(page);
 
     await expect(page.getByText("Ya existe un producto con el código HAR-PAN-1K.")).toBeVisible();
+  });
+});
+
+test.describe("edit a product", () => {
+  test("an admin edits HAR-PAN-1K price from $ 1,45 to $ 1,60 and sees it in the list with status line", async ({
+    page,
+    request,
+  }) => {
+    const product = await givenProduct(request, {
+      sku: "HAR-PAN-1K",
+      name: "Harina de maíz precocida 1 kg",
+      unitOfMeasure: "BULK",
+      minorUnits: 145,
+      taxRate: "EXEMPT",
+    });
+
+    await page.goto("/productos");
+    await page.getByRole("link", { name: "HAR-PAN-1K", exact: true }).click();
+
+    await expect(page).toHaveURL(`/productos/${product.id}`);
+    await expect(page.getByRole("heading", { level: 1, name: "Editar producto" })).toBeVisible();
+    await expect(page.getByLabel("Código", { exact: true })).toBeFocused();
+    await expect(page.getByLabel("Código", { exact: true })).toHaveValue("HAR-PAN-1K");
+    await expect(page.getByLabel("Nombre")).toHaveValue("Harina de maíz precocida 1 kg");
+    await expect(page.getByLabel("Precio de venta")).toHaveValue("1,45");
+
+    await fillForm(page, { price: "1,60" });
+    await submit(page);
+
+    await expect(page).toHaveURL(/\/productos(\?|$)/);
+    await expect(page.getByRole("status")).toHaveText("Producto HAR-PAN-1K actualizado.");
+    const row = page.getByRole("row", { name: /HAR-PAN-1K/ });
+    await expect(row).toContainText(formatMoney(160, "USD"));
+
+    const listed = await (await page.request.get(`${apiUrl}/api/products/${product.id}`)).json();
+    expect(listed.salePrice).toEqual({ minorUnits: 160, currency: "USD" });
+  });
+
+  test("changing a product price does not change an already-issued sales order", async ({
+    page,
+    request,
+  }) => {
+    const docDate = "2026-11-24";
+    const customer = await givenCustomer(request, {
+      rif: "J-40987654-3",
+      name: "Abastos La Esquina, C.A.",
+    });
+    await givenExchangeRate(request, { date: docDate, rate: "36.5" });
+    const product = await givenProduct(request, {
+      sku: "HAR-PAN-1K",
+      name: "Harina de maíz precocida 1 kg",
+      unitOfMeasure: "BULK",
+      minorUnits: 145,
+      taxRate: "EXEMPT",
+    });
+
+    const createOrderRes = await request.post(`${apiUrl}/api/sales-orders`, {
+      data: {
+        customerId: customer.id,
+        documentDate: docDate,
+        lines: [
+          {
+            productId: product.id,
+            quantity: "2",
+            unitPrice: { minorUnits: 145, currency: "USD" },
+          },
+        ],
+      },
+    });
+    expect(createOrderRes.status()).toBe(201);
+    const order = (await createOrderRes.json()) as { id: string };
+    const issueOrderRes = await request.post(`${apiUrl}/api/sales-orders/${order.id}/issue`);
+    expect(issueOrderRes.status()).toBe(200);
+
+    await page.goto(`/productos/${product.id}`);
+    await fillForm(page, { price: "1,60" });
+    await submit(page);
+    await expect(page.getByRole("status")).toHaveText("Producto HAR-PAN-1K actualizado.");
+
+    await page.goto(`/pedidos/${order.id}`);
+    const lineRow = page.getByRole("row", { name: /HAR-PAN-1K/ });
+    await expect(lineRow).toContainText(formatMoney(145, "USD"));
+    await expect(lineRow).not.toContainText(formatMoney(160, "USD"));
+  });
+
+  test("renaming ACE-GIR-1L to HAR-PAN-1K reports SKU_ALREADY_EXISTS on Código", async ({
+    page,
+    request,
+  }) => {
+    await givenProduct(request, { sku: "HAR-PAN-1K", name: "Harina de maíz precocida 1 kg" });
+    const oil = await givenProduct(request, {
+      sku: "ACE-GIR-1L",
+      name: "Aceite de girasol 1 L",
+      unitOfMeasure: "LITER",
+      minorUnits: 250,
+    });
+
+    await page.goto(`/productos/${oil.id}`);
+    await fillForm(page, { sku: "HAR-PAN-1K" });
+    await submit(page);
+
+    await expect(page.getByText("Ya existe un producto con el código HAR-PAN-1K.")).toBeVisible();
+    await expect(page.getByLabel("Código", { exact: true })).toBeFocused();
+  });
+
+  test("a nonexistent edit URL shows No se encontró el producto with Volver a productos", async ({
+    page,
+  }) => {
+    await page.goto("/productos/00000000-0000-4000-8000-000000000000");
+
+    await expect(page.getByText("No se encontró el producto")).toBeVisible();
+    await expect(
+      page.getByText("El enlace puede estar incompleto. Buscarlo en la lista de productos."),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Guardar producto" })).toHaveCount(0);
+
+    await page.getByRole("link", { name: "Volver a productos" }).click();
+    await expect(page).toHaveURL(/\/productos(\?|$)/);
   });
 });
 

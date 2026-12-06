@@ -1,5 +1,5 @@
 import { err, ok } from "@cuadre/shared-kernel";
-import { asc, count, desc, ilike, inArray, or, type SQL, sql } from "drizzle-orm";
+import { asc, count, desc, eq, ilike, inArray, or, type SQL, sql } from "drizzle-orm";
 import type { Db } from "../../../db/client.ts";
 import { postgresError, UNIQUE_VIOLATION } from "../../../db/postgres-error.ts";
 import type { ProductListParams, ProductRepository } from "../application/product-repository.ts";
@@ -66,6 +66,36 @@ export function createDrizzleProductRepository(db: Db): ProductRepository {
         return ok(toProduct(row));
       } catch (error) {
         // Only the code's own unique index means "the code exists": another constraint is a bug.
+        const { code, constraint } = postgresError(error);
+        if (code === UNIQUE_VIOLATION && constraint === SKU_UNIQUE_CONSTRAINT) {
+          return err("SKU_ALREADY_EXISTS");
+        }
+        throw error;
+      }
+    },
+
+    async findById(id) {
+      const [row] = await db.select().from(productsTable).where(eq(productsTable.id, id));
+      return row === undefined ? null : toProduct(row);
+    },
+
+    async update(id, product) {
+      try {
+        const [row] = await db
+          .update(productsTable)
+          .set({
+            sku: product.sku,
+            name: product.name,
+            unitOfMeasure: product.unitOfMeasure,
+            salePriceMinor: product.salePrice.minorUnits,
+            salePriceCurrency: "USD",
+            taxRate: product.taxRate,
+          })
+          .where(eq(productsTable.id, id))
+          .returning();
+        if (row === undefined) return err("NOT_FOUND");
+        return ok(toProduct(row));
+      } catch (error) {
         const { code, constraint } = postgresError(error);
         if (code === UNIQUE_VIOLATION && constraint === SKU_UNIQUE_CONSTRAINT) {
           return err("SKU_ALREADY_EXISTS");

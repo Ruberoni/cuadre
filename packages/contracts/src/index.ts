@@ -46,6 +46,7 @@ export {
   PRODUCTS_PAGE_SIZE,
   Product,
   type ProductField,
+  ProductIdParam,
   type ProductIssueCode,
   type ProductSortField,
   SKU_MAX_LENGTH,
@@ -56,6 +57,7 @@ export {
   UNIT_ALLOWS_DECIMALS,
   UNITS_OF_MEASURE,
   type UnitOfMeasure,
+  UpdateProductRequest,
 } from "./catalog/products.ts";
 export { DOCUMENT_STATUSES, type DocumentStatus, DocumentTotals } from "./documents.ts";
 export {

@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useProducts } from "@/api/products";
 import { usePageTitle, useSignedInUser } from "@/components/app-layout";
 import { type Column, DataTable, Pager, type SortOrder } from "@/components/data-table";
+import { EmptyState } from "@/components/empty-state";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,14 +31,27 @@ export const Route = createFileRoute("/_app/productos/")({
   component: ProductsList,
 });
 
-function buildColumns(canViewKardex: boolean): readonly Column<Product, ProductSortField>[] {
+function buildColumns(
+  canEdit: boolean,
+  canViewKardex: boolean,
+): readonly Column<Product, ProductSortField>[] {
   return [
     {
       id: "sku",
       header: productsMessages.columns.sku,
       sortKey: "sku",
-      // Plain text until "Editar producto" exists (#36).
-      cell: (product) => <span className="font-medium tabular-nums">{product.sku}</span>,
+      cell: (product) =>
+        canEdit ? (
+          <Link
+            to="/productos/$id"
+            params={{ id: product.id }}
+            className="inline-flex min-h-(--target-min) min-w-(--target-min) items-center font-medium text-primary tabular-nums underline-offset-4 hover:underline"
+          >
+            {product.sku}
+          </Link>
+        ) : (
+          <span className="font-medium tabular-nums">{product.sku}</span>
+        ),
     },
     {
       id: "name",
@@ -91,10 +105,10 @@ function buildColumns(canViewKardex: boolean): readonly Column<Product, ProductS
 function ProductsList() {
   usePageTitle(productsMessages.pageTitle);
   const role = useSignedInUser().role;
-  // Read-only roles see no way to create products (the API refuses them anyway).
-  const canCreate = PRODUCT_ROLES.write.includes(role);
+  // Read-only roles see no way to create or edit products (the API refuses them anyway).
+  const canWrite = PRODUCT_ROLES.write.includes(role);
   const canViewKardex = KARDEX_ROLES.read.includes(role);
-  const columns = useMemo(() => buildColumns(canViewKardex), [canViewKardex]);
+  const columns = useMemo(() => buildColumns(canWrite, canViewKardex), [canWrite, canViewKardex]);
   const { q, sort, order, page } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const products = useProducts({ q, sort, order, page });
@@ -162,11 +176,11 @@ function ProductsList() {
         <EmptyState
           title={productsMessages.empty.title}
           description={
-            canCreate
+            canWrite
               ? productsMessages.empty.description
               : productsMessages.empty.readOnlyDescription
           }
-          action={canCreate ? <NewProductLink /> : undefined}
+          action={canWrite ? <NewProductLink /> : undefined}
         />
       ) : (
         <>
@@ -186,7 +200,7 @@ function ProductsList() {
                 className="pl-9"
               />
             </div>
-            {canCreate ? <NewProductLink /> : null}
+            {canWrite ? <NewProductLink /> : null}
           </div>
 
           {products.isError && data === undefined ? (
@@ -254,23 +268,5 @@ function NewProductLink() {
     <Button asChild>
       <Link to="/productos/nuevo">{productsMessages.newProduct}</Link>
     </Button>
-  );
-}
-
-function EmptyState({
-  title,
-  description,
-  action,
-}: {
-  title: string;
-  description: string;
-  action?: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col items-center gap-2 rounded-md border border-border px-6 py-12 text-center">
-      <p className="text-section-title">{title}</p>
-      <p className="text-body text-muted-foreground">{description}</p>
-      {action === undefined ? null : <div className="pt-2">{action}</div>}
-    </div>
   );
 }

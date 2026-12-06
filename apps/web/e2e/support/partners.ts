@@ -10,6 +10,12 @@ export type NewPartnerFixture = {
   address?: string;
 };
 
+type CreatedPartner = {
+  id: string;
+  rif: string;
+  name: string;
+};
+
 /**
  * Creates a supplier or customer through the API, the way the acceptance examples say "Given X
  * exists". Signs the request context in as the seeded admin first (the API needs a session).
@@ -18,7 +24,7 @@ async function givenPartner(
   request: APIRequestContext,
   resource: "/suppliers" | "/customers",
   partner: NewPartnerFixture,
-): Promise<void> {
+): Promise<CreatedPartner> {
   await signInRequest(request, apiUrl);
   const response = await request.post(`${apiUrl}/api${resource}`, {
     data: {
@@ -30,18 +36,19 @@ async function givenPartner(
     },
   });
   if (!response.ok()) throw new Error(`Could not create ${partner.rif}: ${response.status()}`);
+  return (await response.json()) as CreatedPartner;
 }
 
 export function givenSupplier(
   request: APIRequestContext,
   supplier: NewPartnerFixture,
-): Promise<void> {
+): Promise<CreatedPartner> {
   return givenPartner(request, "/suppliers", supplier);
 }
 
 export function givenCustomer(
   request: APIRequestContext,
   customer: NewPartnerFixture,
-): Promise<void> {
+): Promise<CreatedPartner> {
   return givenPartner(request, "/customers", customer);
 }

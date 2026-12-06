@@ -30,6 +30,7 @@ import { Route as AppPedidosIndexRouteImport } from './routes/_app/pedidos/index
 import { Route as AppPedidosIdRouteImport } from './routes/_app/pedidos/$id'
 import { Route as AppPedidosNuevoRouteImport } from './routes/_app/pedidos/nuevo'
 import { Route as AppProductosIndexRouteImport } from './routes/_app/productos/index'
+import { Route as AppProductosIdRouteImport } from './routes/_app/productos/$id'
 import { Route as AppProductosNuevoRouteImport } from './routes/_app/productos/nuevo'
 import { Route as AppProveedoresIndexRouteImport } from './routes/_app/proveedores/index'
 import { Route as AppRecepcionesDeMercanciaIndexRouteImport } from './routes/_app/recepciones-de-mercancia/index'
@@ -142,6 +143,11 @@ const AppProductosIndexRoute = AppProductosIndexRouteImport.update({
   path: '/productos/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppProductosIdRoute = AppProductosIdRouteImport.update({
+  id: '/productos/$id',
+  path: '/productos/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppProductosNuevoRoute = AppProductosNuevoRouteImport.update({
   id: '/productos/nuevo',
   path: '/productos/nuevo',
@@ -195,6 +201,7 @@ export interface FileRoutesByFullPath {
   '/pagos/nuevo': typeof AppPagosNuevoRoute
   '/pedidos/$id': typeof AppPedidosIdRoute
   '/pedidos/nuevo': typeof AppPedidosNuevoRoute
+  '/productos/$id': typeof AppProductosIdRoute
   '/productos/nuevo': typeof AppProductosNuevoRoute
   '/recepciones-de-mercancia/$id': typeof AppRecepcionesDeMercanciaIdRoute
   '/recepciones-de-mercancia/nueva': typeof AppRecepcionesDeMercanciaNuevaRoute
@@ -224,6 +231,7 @@ export interface FileRoutesByTo {
   '/pagos/nuevo': typeof AppPagosNuevoRoute
   '/pedidos/$id': typeof AppPedidosIdRoute
   '/pedidos/nuevo': typeof AppPedidosNuevoRoute
+  '/productos/$id': typeof AppProductosIdRoute
   '/productos/nuevo': typeof AppProductosNuevoRoute
   '/recepciones-de-mercancia/$id': typeof AppRecepcionesDeMercanciaIdRoute
   '/recepciones-de-mercancia/nueva': typeof AppRecepcionesDeMercanciaNuevaRoute
@@ -255,6 +263,7 @@ export interface FileRoutesById {
   '/_app/pagos/nuevo': typeof AppPagosNuevoRoute
   '/_app/pedidos/$id': typeof AppPedidosIdRoute
   '/_app/pedidos/nuevo': typeof AppPedidosNuevoRoute
+  '/_app/productos/$id': typeof AppProductosIdRoute
   '/_app/productos/nuevo': typeof AppProductosNuevoRoute
   '/_app/recepciones-de-mercancia/$id': typeof AppRecepcionesDeMercanciaIdRoute
   '/_app/recepciones-de-mercancia/nueva': typeof AppRecepcionesDeMercanciaNuevaRoute
@@ -286,6 +295,7 @@ export interface FileRouteTypes {
     | '/pagos/nuevo'
     | '/pedidos/$id'
     | '/pedidos/nuevo'
+    | '/productos/$id'
     | '/productos/nuevo'
     | '/recepciones-de-mercancia/$id'
     | '/recepciones-de-mercancia/nueva'
@@ -315,6 +325,7 @@ export interface FileRouteTypes {
     | '/pagos/nuevo'
     | '/pedidos/$id'
     | '/pedidos/nuevo'
+    | '/productos/$id'
     | '/productos/nuevo'
     | '/recepciones-de-mercancia/$id'
     | '/recepciones-de-mercancia/nueva'
@@ -345,6 +356,7 @@ export interface FileRouteTypes {
     | '/_app/pagos/nuevo'
     | '/_app/pedidos/$id'
     | '/_app/pedidos/nuevo'
+    | '/_app/productos/$id'
     | '/_app/productos/nuevo'
     | '/_app/recepciones-de-mercancia/$id'
     | '/_app/recepciones-de-mercancia/nueva'
@@ -517,6 +529,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProductosIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/productos/$id': {
+      id: '/_app/productos/$id'
+      path: '/productos/$id'
+      fullPath: '/productos/$id'
+      preLoaderRoute: typeof AppProductosIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/productos/nuevo': {
       id: '/_app/productos/nuevo'
       path: '/productos/nuevo'
@@ -580,6 +599,7 @@ interface AppRouteChildren {
   AppPagosNuevoRoute: typeof AppPagosNuevoRoute
   AppPedidosIdRoute: typeof AppPedidosIdRoute
   AppPedidosNuevoRoute: typeof AppPedidosNuevoRoute
+  AppProductosIdRoute: typeof AppProductosIdRoute
   AppProductosNuevoRoute: typeof AppProductosNuevoRoute
   AppRecepcionesDeMercanciaIdRoute: typeof AppRecepcionesDeMercanciaIdRoute
   AppRecepcionesDeMercanciaNuevaRoute: typeof AppRecepcionesDeMercanciaNuevaRoute
@@ -608,6 +628,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPagosNuevoRoute: AppPagosNuevoRoute,
   AppPedidosIdRoute: AppPedidosIdRoute,
   AppPedidosNuevoRoute: AppPedidosNuevoRoute,
+  AppProductosIdRoute: AppProductosIdRoute,
   AppProductosNuevoRoute: AppProductosNuevoRoute,
   AppRecepcionesDeMercanciaIdRoute: AppRecepcionesDeMercanciaIdRoute,
   AppRecepcionesDeMercanciaNuevaRoute: AppRecepcionesDeMercanciaNuevaRoute,

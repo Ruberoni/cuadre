@@ -3,6 +3,7 @@ import {
   type ListProductsQuery,
   ListProductsResponse,
   Product,
+  type UpdateProductRequest,
 } from "@cuadre/contracts";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest, unwrapOrThrow } from "./client.ts";
@@ -23,6 +24,16 @@ export function useProducts(query: ListProductsQuery, enabled = true) {
     queryKey: ["products", query],
     queryFn: async () => unwrapOrThrow(await apiRequest(listPath(query), ListProductsResponse)),
     placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+/** One product by id, for the edit form. */
+export function useProduct(id: string, enabled = true) {
+  return useQuery({
+    queryKey: ["products", "detail", id],
+    queryFn: async () =>
+      unwrapOrThrow(await apiRequest(`/products/${encodeURIComponent(id)}`, Product)),
     enabled,
   });
 }
@@ -62,6 +73,21 @@ export function useCreateProduct() {
     mutationFn: createProduct,
     onSuccess: (result) => {
       if (result.ok) return queryClient.invalidateQueries({ queryKey: ["products"] });
+    },
+  });
+}
+
+/** Updates a product and refreshes cached product queries. Resolves to the `Result`, never throws. */
+export function useUpdateProduct(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (request: UpdateProductRequest) =>
+      apiRequest(`/products/${encodeURIComponent(id)}`, Product, { method: "PUT", body: request }),
+    onSuccess: (result) => {
+      if (result.ok) {
+        queryClient.setQueryData(["products", "detail", id], result.value);
+        return queryClient.invalidateQueries({ queryKey: ["products"] });
+      }
     },
   });
 }

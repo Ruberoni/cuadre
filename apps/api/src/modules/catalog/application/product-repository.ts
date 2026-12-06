@@ -16,6 +16,11 @@ export type ProductListParams = {
 /** The port the use cases depend on; `infrastructure/` implements it. */
 export type ProductRepository = {
   insert(product: NewProduct): Promise<Result<Product, "SKU_ALREADY_EXISTS">>;
+  findById(id: string): Promise<Product | null>;
+  update(
+    id: string,
+    product: NewProduct,
+  ): Promise<Result<Product, "NOT_FOUND" | "SKU_ALREADY_EXISTS">>;
   list(params: ProductListParams): Promise<{ items: Product[]; total: number }>;
   findByIds(ids: readonly string[], tx?: DbExecutor): Promise<Map<string, Product>>;
 };

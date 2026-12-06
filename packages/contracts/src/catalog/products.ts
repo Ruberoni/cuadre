@@ -52,14 +52,25 @@ export type ProductIssueCode = (typeof PRODUCT_ISSUE_CODES)[number];
 const UsdPrice = MoneyDto.extend({ currency: z.literal("USD") });
 
 /** Wire shape only; the business rules (format, length, price > 0) are enforced by the domain. */
-export const CreateProductRequest = z.object({
+const productRequestFields = {
   sku: z.string(),
   name: z.string(),
   unitOfMeasure: z.enum(UNITS_OF_MEASURE),
   salePrice: UsdPrice,
   taxRate: z.enum(TAX_RATES),
-});
+};
+
+export const CreateProductRequest = z.object(productRequestFields);
 export type CreateProductRequest = z.infer<typeof CreateProductRequest>;
+
+/** Same fields and rules as creating a product. */
+export const UpdateProductRequest = z.object(productRequestFields);
+export type UpdateProductRequest = z.infer<typeof UpdateProductRequest>;
+
+export const ProductIdParam = z.object({
+  id: z.string(),
+});
+export type ProductIdParam = z.infer<typeof ProductIdParam>;
 
 export const Product = z.object({
   id: z.uuid(),
