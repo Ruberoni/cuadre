@@ -141,6 +141,7 @@ export const taxRateColumnLabels: Record<TaxRate, string> = {
 export const productsMessages = {
   pageTitle: "Productos",
   newPageTitle: "Nuevo producto",
+  editPageTitle: "Editar producto",
   searchPlaceholder: "Buscar por código o nombre",
   newProduct: "Nuevo producto",
   tableCaption: (sortedBy: string) => `Productos, ordenados por ${sortedBy}`,
@@ -156,6 +157,7 @@ export const productsMessages = {
   previousPage: "Página anterior",
   nextPage: "Página siguiente",
   created: (sku: string) => `Producto ${sku} creado.`,
+  updated: (sku: string) => `Producto ${sku} actualizado.`,
   empty: {
     title: "Aún no hay productos",
     description: "Los productos se usan en las órdenes de compra, los pedidos y las facturas.",
@@ -167,7 +169,13 @@ export const productsMessages = {
     description: "Buscar por otra parte del nombre o por el código.",
     clear: "Limpiar búsqueda",
   },
+  notFound: {
+    title: "No se encontró el producto",
+    description: "El enlace puede estar incompleto. Buscarlo en la lista de productos.",
+    backToList: "Volver a productos",
+  },
   loadError: "No se pudo cargar la lista de productos. Revisar la conexión e intentar de nuevo.",
+  detailLoadError: "No se pudo cargar el producto. Revisar la conexión e intentar de nuevo.",
   retry: "Reintentar",
   form: {
     sku: "Código",
