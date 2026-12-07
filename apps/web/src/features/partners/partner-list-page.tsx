@@ -97,6 +97,7 @@ export function PartnerListPage({
   const [dialog, setDialog] = useState<PartnerDialogState | undefined>(undefined);
   const [typed, setTyped] = useState(q ?? "");
   const searchRef = useRef<HTMLInputElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
   const navigatedQ = useRef(q);
 
   const columns: readonly Column<Partner, PartnerSortField>[] = useMemo(() => {
@@ -145,7 +146,10 @@ export function PartnerListPage({
             variant="outline"
             size="sm"
             aria-label={messages.editActionLabel(partner.name)}
-            onClick={() => setDialog({ mode: "edit", partner })}
+            onClick={(event) => {
+              returnFocusRef.current = event.currentTarget;
+              setDialog({ mode: "edit", partner });
+            }}
           >
             {messages.editAction}
           </Button>
@@ -221,7 +225,13 @@ export function PartnerListPage({
           description={messages.empty.description}
           action={
             canWrite ? (
-              <Button type="button" onClick={() => setDialog({ mode: "create" })}>
+              <Button
+                type="button"
+                onClick={(event) => {
+                  returnFocusRef.current = event.currentTarget;
+                  setDialog({ mode: "create" });
+                }}
+              >
                 {messages.newPartner}
               </Button>
             ) : undefined
@@ -246,7 +256,13 @@ export function PartnerListPage({
               />
             </div>
             {canWrite ? (
-              <Button type="button" onClick={() => setDialog({ mode: "create" })}>
+              <Button
+                type="button"
+                onClick={(event) => {
+                  returnFocusRef.current = event.currentTarget;
+                  setDialog({ mode: "create" });
+                }}
+              >
                 {messages.newPartner}
               </Button>
             ) : null}
@@ -323,6 +339,14 @@ export function PartnerListPage({
         isPending={dialog?.mode === "edit" ? isUpdating : isCreating}
         onCreatePartner={onCreate}
         onUpdatePartner={onUpdate}
+        onCloseAutoFocus={(event) => {
+          const target = returnFocusRef.current;
+          returnFocusRef.current = null;
+          if (target?.isConnected) {
+            event.preventDefault();
+            target.focus();
+          }
+        }}
         messages={messages}
       />
     </div>

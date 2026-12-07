@@ -127,6 +127,7 @@ export function PartnerDialog({
   isPending,
   onCreatePartner,
   onUpdatePartner,
+  onCloseAutoFocus,
   messages,
 }: {
   dialog: PartnerDialogState | undefined;
@@ -135,6 +136,7 @@ export function PartnerDialog({
   isPending: boolean;
   onCreatePartner: (request: CreatePartnerRequest) => Promise<ApiResult<Partner>>;
   onUpdatePartner: (id: string, request: UpdatePartnerRequest) => Promise<ApiResult<Partner>>;
+  onCloseAutoFocus?: (event: Event) => void;
   messages: PartnerDialogMessages;
 }) {
   const open = dialog !== undefined;
@@ -255,6 +257,7 @@ export function PartnerDialog({
           event.preventDefault();
           setFocus(isEdit ? "name" : "rif");
         }}
+        onCloseAutoFocus={onCloseAutoFocus}
       >
         <DialogHeader>
           <DialogTitle>{isEdit ? messages.form.editTitle : messages.form.title}</DialogTitle>
