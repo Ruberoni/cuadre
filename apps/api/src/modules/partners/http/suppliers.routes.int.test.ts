@@ -20,6 +20,13 @@ const post = (body: unknown, headers: Record<string, string> = session) =>
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
 
+const put = (id: string, body: unknown, headers: Record<string, string> = session) =>
+  app.request(`/api/suppliers/${id}`, {
+    method: "PUT",
+    headers: { ...headers, "content-type": "application/json" },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+
 const andina = {
   rif: "J-30123456-1",
   name: "Distribuidora Andina, C.A.",
@@ -156,6 +163,99 @@ describe("GET /api/suppliers", () => {
   });
 });
 
+describe("GET /api/suppliers/:id & PUT /api/suppliers/:id", () => {
+  it("fetches and updates a supplier, clearing optional fields and normalising RIF/email", async () => {
+    const created = (await (await post(andina)).json()) as { id: string };
+
+    const fetched = await get(`/api/suppliers/${created.id}`);
+    expect(fetched.status).toBe(200);
+    expect(await fetched.json()).toEqual({ id: created.id, ...andina });
+
+    const updated = await put(created.id, {
+      rif: "j301234561",
+      name: "Distribuidora Andina 2020, C.A.",
+      phone: "",
+      email: "  ",
+      address: null,
+    });
+    expect(updated.status).toBe(200);
+    expect(await updated.json()).toEqual({
+      id: created.id,
+      rif: "J-30123456-1",
+      name: "Distribuidora Andina 2020, C.A.",
+      phone: null,
+      email: null,
+      address: null,
+    });
+  });
+
+  it("reflects a dual-role rename by purchasing in both /api/suppliers and /api/customers", async () => {
+    const created = (await (await post(andina)).json()) as { id: string };
+    const promoted = await app.request("/api/customers", {
+      method: "POST",
+      headers: { ...sessions.sales, "content-type": "application/json" },
+      body: JSON.stringify({
+        rif: andina.rif,
+        name: andina.name,
+        confirmExistingPartner: true,
+      }),
+    });
+    expect(promoted.status).toBe(200);
+
+    const updated = await put(created.id, {
+      rif: andina.rif,
+      name: "Distribuidora Andina 2020, C.A.",
+    });
+    expect(updated.status).toBe(200);
+
+    const suppliersList = (await (await get("/api/suppliers")).json()) as {
+      items: { id: string; name: string }[];
+    };
+    expect(suppliersList.items).toEqual([
+      expect.objectContaining({ id: created.id, name: "Distribuidora Andina 2020, C.A." }),
+    ]);
+
+    const customersList = (await (await get("/api/customers", sessions.sales)).json()) as {
+      items: { id: string; name: string }[];
+    };
+    expect(customersList.items).toEqual([
+      expect.objectContaining({ id: created.id, name: "Distribuidora Andina 2020, C.A." }),
+    ]);
+  });
+
+  it("answers 400 on wrong RIF check digit, 409 on duplicate RIF, and 404 on unknown/non-UUID/customer-only id", async () => {
+    const created = (await (await post(andina)).json()) as { id: string };
+    const customer = (await (
+      await app.request("/api/customers", {
+        method: "POST",
+        headers: { ...sessions.sales, "content-type": "application/json" },
+        body: JSON.stringify({ rif: "J-40987654-3", name: "Abastos La Esquina, C.A." }),
+      })
+    ).json()) as { id: string };
+
+    const badRif = await put(created.id, { rif: "J-30123456-7", name: andina.name });
+    expect(badRif.status).toBe(400);
+    expect(await badRif.json()).toEqual({
+      code: "VALIDATION_ERROR",
+      issues: [{ field: "rif", code: "INVALID_CHECK_DIGIT" }],
+    });
+
+    const conflict = await put(created.id, { rif: "j409876543", name: andina.name });
+    expect(conflict.status).toBe(409);
+    expect(await conflict.json()).toEqual({
+      code: "RIF_ALREADY_EXISTS",
+      rif: "J-40987654-3",
+    });
+
+    for (const id of ["not-a-uuid", "00000000-0000-4000-8000-000000000099", customer.id]) {
+      expect((await get(`/api/suppliers/${id}`)).status).toBe(404);
+      const putRes = await put(id, andina);
+      expect(putRes.status).toBe(404);
+      expect(await putRes.json()).toEqual({ code: "NOT_FOUND" });
+    }
+  });
+});
+
 describe("roles & OpenAPI", () => {
   it("allows only admin and purchasing on GET /api/suppliers (sales and warehouse get 403)", async () => {
     await expectAllowedRoles(
@@ -178,13 +278,40 @@ describe("roles & OpenAPI", () => {
     );
   });
 
-  it("documents 403 on both supplier operations in /openapi.json", async () => {
+  it("allows only admin and purchasing on GET and PUT /api/suppliers/:id (sales and warehouse get 403)", async () => {
+    const unknownId = "00000000-0000-4000-8000-000000000099";
+    await expectAllowedRoles(
+      testApp,
+      sessions,
+      { method: "GET", path: `/api/suppliers/${unknownId}` },
+      ["admin", "purchasing"],
+      404,
+    );
+    await expectAllowedRoles(
+      testApp,
+      sessions,
+      {
+        method: "PUT",
+        path: `/api/suppliers/${unknownId}`,
+        body: { rif: "J-123", name: "Test" },
+      },
+      ["admin", "purchasing"],
+      400,
+    );
+  });
+
+  it("documents 403 on all supplier operations in /openapi.json", async () => {
     const doc = (await (await app.request("/openapi.json")).json()) as {
       paths: Record<string, Record<string, { responses: Record<string, unknown> }>>;
     };
 
     for (const method of ["get", "post"]) {
       expect(Object.keys(doc.paths["/api/suppliers"]?.[method]?.responses ?? {})).toContain("403");
+    }
+    for (const method of ["get", "put"]) {
+      expect(Object.keys(doc.paths["/api/suppliers/{id}"]?.[method]?.responses ?? {})).toContain(
+        "403",
+      );
     }
   });
 });

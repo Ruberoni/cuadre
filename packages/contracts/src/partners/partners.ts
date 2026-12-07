@@ -22,20 +22,33 @@ export const PARTNER_ISSUE_CODES = [
 ] as const;
 export type PartnerIssueCode = (typeof PARTNER_ISSUE_CODES)[number];
 
+const partnerRequestFields = {
+  rif: z.string(),
+  name: z.string(),
+  phone: z.string().nullish(),
+  email: z.string().nullish(),
+  address: z.string().nullish(),
+};
+
 /**
  * Wire shape only; business rules (RIF normalisation/check digit, lengths, email) are enforced by
  * the domain. `confirmExistingPartner` allows adding a role to a partner that already exists for
  * the other role without overwriting its existing legal name or contact fields.
  */
 export const CreatePartnerRequest = z.object({
-  rif: z.string(),
-  name: z.string(),
-  phone: z.string().nullish(),
-  email: z.string().nullish(),
-  address: z.string().nullish(),
+  ...partnerRequestFields,
   confirmExistingPartner: z.boolean().optional(),
 });
 export type CreatePartnerRequest = z.infer<typeof CreatePartnerRequest>;
+
+/** Same fields and rules as creating a partner (without role-promotion confirmation). */
+export const UpdatePartnerRequest = z.object(partnerRequestFields);
+export type UpdatePartnerRequest = z.infer<typeof UpdatePartnerRequest>;
+
+export const PartnerIdParam = z.object({
+  id: z.string(),
+});
+export type PartnerIdParam = z.infer<typeof PartnerIdParam>;
 
 export const Partner = z.object({
   id: z.uuid(),

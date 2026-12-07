@@ -186,25 +186,119 @@ test.describe("suppliers as purchasing", () => {
     await expect(row).toBeVisible();
     await expect(row).toContainText("Abastos La Esquina, C.A.");
   });
+
+  test("edits a dual-role supplier as purchasing and shows the new name in both Proveedores and Clientes", async ({
+    page,
+    request,
+  }) => {
+    await givenSupplier(request, {
+      rif: "J-30123456-1",
+      name: "Distribuidora Andina, C.A.",
+      phone: "+58 212-555-0101",
+      email: "ventas@andina.test",
+    });
+    await givenCustomer(request, {
+      rif: "J-30123456-1",
+      name: "Distribuidora Andina, C.A.",
+      confirmExistingPartner: true,
+    });
+
+    await page.goto("/proveedores");
+    const editButton = page.getByRole("button", { name: "Editar Distribuidora Andina, C.A." });
+    await editButton.click();
+
+    const dialog = page.getByRole("dialog", { name: "Editar proveedor" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel("Razón social")).toBeFocused();
+    await expect(dialog.getByLabel("RIF")).toHaveValue("J-30123456-1");
+    await expect(dialog.getByLabel("Razón social")).toHaveValue("Distribuidora Andina, C.A.");
+    await expect(dialog.getByLabel("Teléfono")).toHaveValue("+58 212-555-0101");
+
+    // Cancelling returns focus to the triggering Editar button.
+    await dialog.getByRole("button", { name: "Cancelar" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(editButton).toBeFocused();
+
+    await editButton.click();
+    await expect(dialog.getByLabel("Razón social")).toBeFocused();
+    await dialog.getByLabel("Razón social").fill("Distribuidora Andina 2020, C.A.");
+    await dialog.getByLabel("Teléfono").fill("");
+    await dialog.getByRole("button", { name: "Guardar cambios" }).click();
+
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("status")).toHaveText("Proveedor J-30123456-1 actualizado.");
+    const supplierRow = page.getByRole("row", { name: /J-30123456-1/ });
+    await expect(supplierRow).toContainText("Distribuidora Andina 2020, C.A.");
+    await expect(supplierRow).not.toContainText("+58 212-555-0101");
+
+    // Switch to sales to verify the shared partner name updated in Clientes as well.
+    await signIn(page, SEED_USERS.sales);
+    await page.goto("/clientes");
+    const customerRow = page.getByRole("row", { name: /J-30123456-1/ });
+    await expect(customerRow).toBeVisible();
+    await expect(customerRow).toContainText("Distribuidora Andina 2020, C.A.");
+  });
+
+  test("rejects duplicate RIF and wrong check digit when editing a supplier", async ({
+    page,
+    request,
+  }) => {
+    await givenSupplier(request, {
+      rif: "J-30123456-1",
+      name: "Distribuidora Andina, C.A.",
+    });
+    await givenCustomer(request, {
+      rif: "J-40987654-3",
+      name: "Abastos La Esquina, C.A.",
+    });
+
+    await page.goto("/proveedores");
+    await page.getByRole("button", { name: "Editar Distribuidora Andina, C.A." }).click();
+
+    const dialog = page.getByRole("dialog", { name: "Editar proveedor" });
+    await dialog.getByLabel("RIF").fill("J-30123456-7");
+    await dialog.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(dialog.getByText("El dígito verificador del RIF no coincide.")).toBeVisible();
+    await expect(dialog.getByLabel("RIF")).toBeFocused();
+
+    await dialog.getByLabel("RIF").fill("j409876543");
+    await dialog.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(dialog.getByText("Ya existe un tercero con el RIF J-40987654-3.")).toBeVisible();
+    await expect(dialog.getByLabel("RIF")).toBeFocused();
+  });
 });
 
 test.describe("suppliers role restriction", () => {
-  test("hides Proveedores from sales sidebar and shows 403 alert on direct URL", async ({
-    page,
-  }) => {
-    await resetDatabase();
-    await signIn(page, SEED_USERS.sales);
-    await page.goto("/productos");
+  for (const role of ["sales", "warehouse"] as const) {
+    test(`hides Proveedores from ${role} sidebar, shows 403 alert on direct URL, and rejects PUT API`, async ({
+      page,
+      request,
+    }) => {
+      await resetDatabase();
+      const supplier = await givenSupplier(request, {
+        rif: "J-30123456-1",
+        name: "Distribuidora Andina, C.A.",
+      });
+      await signIn(page, SEED_USERS[role]);
+      await page.goto("/productos");
 
-    const nav = page.getByRole("navigation", { name: "Principal" });
-    await expect(nav.getByRole("link", { name: "Productos" })).toBeVisible();
-    await expect(nav.getByRole("link", { name: "Proveedores" })).toHaveCount(0);
-    await expect(nav.getByText("Compras")).toHaveCount(0);
+      const nav = page.getByRole("navigation", { name: "Principal" });
+      await expect(nav.getByRole("link", { name: "Productos" })).toBeVisible();
+      await expect(nav.getByRole("link", { name: "Proveedores" })).toHaveCount(0);
+      if (role === "sales") {
+        await expect(nav.getByText("Compras")).toHaveCount(0);
+      }
 
-    await page.goto("/proveedores");
-    await expect(page.getByRole("alert")).toHaveText(
-      "Solo un administrador o compras puede gestionar proveedores.",
-    );
-    await expect(page.getByRole("button", { name: "Nuevo proveedor" })).toHaveCount(0);
-  });
+      await page.goto("/proveedores");
+      await expect(page.getByRole("alert")).toHaveText(
+        "Solo un administrador o compras puede gestionar proveedores.",
+      );
+      await expect(page.getByRole("button", { name: "Nuevo proveedor" })).toHaveCount(0);
+
+      const putRes = await page.request.put(`/api/suppliers/${supplier.id}`, {
+        data: { rif: supplier.rif, name: "Nombre no autorizado" },
+      });
+      expect(putRes.status()).toBe(403);
+    });
+  }
 });

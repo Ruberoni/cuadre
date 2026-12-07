@@ -1,6 +1,7 @@
 import type { PartnerRole, PartnerSortField } from "@cuadre/contracts";
+import type { Result } from "@cuadre/shared-kernel";
 import type { DbExecutor } from "../../../db/client.ts";
-import type { NewPartner, Partner } from "../domain/partner.ts";
+import type { NewPartner, Partner, PartnerData } from "../domain/partner.ts";
 
 export type PartnerListParams = {
   readonly search?: string;
@@ -20,12 +21,15 @@ type SavePartnerResult =
   | { ok: false; error: "RIF_ALREADY_EXISTS" }
   | { ok: false; error: "PARTNER_ALREADY_EXISTS"; partnerName: string };
 
+type UpdatePartnerResult = Result<Partner, "NOT_FOUND" | "RIF_ALREADY_EXISTS">;
+
 export type PartnerRepository = {
   saveForRole(
     partner: NewPartner,
     role: PartnerRole,
     options: { readonly confirmExistingPartner: boolean },
   ): Promise<SavePartnerResult>;
+  updateForRole(id: string, role: PartnerRole, data: PartnerData): Promise<UpdatePartnerResult>;
   listByRole(role: PartnerRole, params: PartnerListParams): Promise<PartnerListPage>;
   findSupplierById(id: string, tx?: DbExecutor): Promise<Partner | null>;
   findSuppliersByIds(ids: readonly string[], tx?: DbExecutor): Promise<Map<string, Partner>>;

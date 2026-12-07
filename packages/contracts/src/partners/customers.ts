@@ -9,8 +9,10 @@ import {
   PARTNERS_PAGE_SIZE,
   Partner,
   type PartnerField,
+  PartnerIdParam,
   type PartnerIssueCode,
   type PartnerSortField,
+  UpdatePartnerRequest,
 } from "./partners.ts";
 
 export const CUSTOMERS_PAGE_SIZE = PARTNERS_PAGE_SIZE;
@@ -32,6 +34,12 @@ export type CustomerIssueCode = PartnerIssueCode;
 
 export const CreateCustomerRequest = CreatePartnerRequest;
 export type CreateCustomerRequest = CreatePartnerRequest;
+
+export const UpdateCustomerRequest = UpdatePartnerRequest;
+export type UpdateCustomerRequest = UpdatePartnerRequest;
+
+export const CustomerIdParam = PartnerIdParam;
+export type CustomerIdParam = PartnerIdParam;
 
 export const Customer = Partner;
 export type Customer = Partner;

@@ -3,6 +3,7 @@ import {
   type ListSuppliersQuery,
   ListSuppliersResponse,
   Supplier,
+  type UpdateSupplierRequest,
 } from "@cuadre/contracts";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest, unwrapOrThrow } from "./client.ts";
@@ -30,6 +31,26 @@ export function useCreateSupplier() {
     mutationFn: createSupplier,
     onSuccess: (result) => {
       if (result.ok) return queryClient.invalidateQueries({ queryKey: ["suppliers"] });
+    },
+  });
+}
+
+function updateSupplier({ id, request }: { id: string; request: UpdateSupplierRequest }) {
+  return apiRequest(`/suppliers/${id}`, Supplier, { method: "PUT", body: request });
+}
+
+/** Updates a supplier and refreshes both supplier and customer lists (partners may hold both roles). */
+export function useUpdateSupplier() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updateSupplier,
+    onSuccess: (result) => {
+      if (result.ok) {
+        return Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["suppliers"] }),
+          queryClient.invalidateQueries({ queryKey: ["customers"] }),
+        ]);
+      }
     },
   });
 }
