@@ -142,6 +142,9 @@ export function PartnerDialog({
   const open = dialog !== undefined;
   const editingPartner = dialog?.mode === "edit" ? dialog.partner : undefined;
   const isEdit = editingPartner !== undefined;
+  const lastModeRef = useRef<PartnerDialogState["mode"]>("create");
+  if (dialog !== undefined) lastModeRef.current = dialog.mode;
+  const displayEdit = (dialog?.mode ?? lastModeRef.current) === "edit";
 
   const [formError, setFormError] = useState<string | undefined>(undefined);
   const [existingPartner, setExistingPartner] = useState<ExistingPartnerPrompt | undefined>(
@@ -260,7 +263,7 @@ export function PartnerDialog({
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <DialogHeader>
-          <DialogTitle>{isEdit ? messages.form.editTitle : messages.form.title}</DialogTitle>
+          <DialogTitle>{displayEdit ? messages.form.editTitle : messages.form.title}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
@@ -389,7 +392,7 @@ export function PartnerDialog({
               <Button type="submit" loading={isPending}>
                 {isPending
                   ? messages.form.submitting
-                  : isEdit
+                  : displayEdit
                     ? messages.form.editSubmit
                     : existingPartner !== undefined
                       ? messages.form.confirmExistingSubmit
