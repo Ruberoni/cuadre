@@ -1,7 +1,7 @@
 import { SUPPLIER_ROLES } from "@cuadre/contracts";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
-import { useCreateSupplier, useSuppliers } from "@/api/suppliers";
+import { useCreateSupplier, useSuppliers, useUpdateSupplier } from "@/api/suppliers";
 import { PartnerListPage } from "@/features/partners/partner-list-page";
 import { type PartnersSearch, partnersSearchSchema } from "@/features/partners/search";
 import { suppliersMessages } from "@/messages";
@@ -15,6 +15,7 @@ function SuppliersList() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const createSupplier = useCreateSupplier();
+  const updateSupplier = useUpdateSupplier();
 
   const onNavigateSearch = useCallback(
     (updater: (previous: PartnersSearch) => PartnersSearch, options?: { replace?: boolean }) =>
@@ -30,6 +31,8 @@ function SuppliersList() {
       useList={useSuppliers}
       isCreating={createSupplier.isPending}
       onCreate={(request) => createSupplier.mutateAsync(request)}
+      isUpdating={updateSupplier.isPending}
+      onUpdate={(id, request) => updateSupplier.mutateAsync({ id, request })}
       messages={suppliersMessages}
     />
   );

@@ -28,5 +28,5 @@ export async function updateCustomerUseCase(
   if (updated.error === "RIF_ALREADY_EXISTS") {
     return { ok: false, error: "RIF_ALREADY_EXISTS", rif: validated.value.rif };
   }
-  return updated;
+  return err(updated.error);
 }

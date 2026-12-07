@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { seedInvoiceFixtures } from "../sales/invoice-fixtures.ts";
 import { SEED_USERS, signIn } from "../support/auth.ts";
 import { givenCustomer } from "../support/customers.ts";
 import { resetDatabase } from "../support/database.ts";
@@ -193,14 +194,97 @@ test.describe("customers as sales", () => {
     await expect(search).toBeFocused();
     await expect(page.getByRole("row", { name: /Abastos La Esquina, C\.A\./ })).toBeVisible();
   });
+
+  test("edits a customer and enforces duplicate RIF and check-digit rules", async ({
+    page,
+    request,
+  }) => {
+    await givenCustomer(request, {
+      rif: "J-40987654-3",
+      name: "Abastos La Esquina, C.A.",
+      phone: "+58 212-555-0201",
+    });
+    await givenSupplier(request, {
+      rif: "J-30123456-1",
+      name: "Distribuidora Andina, C.A.",
+    });
+
+    await page.goto("/clientes");
+    const editButton = page.getByRole("button", { name: "Editar Abastos La Esquina, C.A." });
+    await editButton.click();
+
+    const dialog = page.getByRole("dialog", { name: "Editar cliente" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel("Razón social")).toBeFocused();
+
+    // Wrong check digit shows the same message as creating and focuses RIF.
+    await dialog.getByLabel("RIF").fill("J-40987654-9");
+    await dialog.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(dialog.getByText("El dígito verificador del RIF no coincide.")).toBeVisible();
+    await expect(dialog.getByLabel("RIF")).toBeFocused();
+
+    // Colliding with another partner's RIF returns RIF_ALREADY_EXISTS and focuses RIF.
+    await dialog.getByLabel("RIF").fill("j301234561");
+    await dialog.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(dialog.getByText("Ya existe un tercero con el RIF J-30123456-1.")).toBeVisible();
+    await expect(dialog.getByLabel("RIF")).toBeFocused();
+
+    // Valid edit saves and updates the table row.
+    await dialog.getByLabel("RIF").fill("J-40987654-3");
+    await dialog.getByLabel("Razón social").fill("Abastos La Esquina Renovado, C.A.");
+    await dialog.getByRole("button", { name: "Guardar cambios" }).click();
+
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("status")).toHaveText("Cliente J-40987654-3 actualizado.");
+    await expect(page.getByRole("row", { name: /J-40987654-3/ })).toContainText(
+      "Abastos La Esquina Renovado, C.A.",
+    );
+  });
+
+  test("keeps the old customer name on an issued invoice and its printout after renaming", async ({
+    page,
+  }) => {
+    const { salesOrderId, docDate, headers } = await seedInvoiceFixtures(page);
+    const invRes = await page.request.post("/api/invoices", {
+      headers,
+      data: { salesOrderId, currency: "USD", documentDate: docDate },
+    });
+    expect(invRes.status()).toBe(201);
+    const inv = (await invRes.json()) as { id: string };
+    expect((await page.request.post(`/api/invoices/${inv.id}/issue`, { headers })).status()).toBe(
+      200,
+    );
+
+    await signIn(page, SEED_USERS.sales);
+    await page.goto("/clientes");
+    await page.getByRole("button", { name: "Editar Abastos La Esquina, C.A." }).click();
+
+    const dialog = page.getByRole("dialog", { name: "Editar cliente" });
+    await dialog.getByLabel("Razón social").fill("Abastos La Esquina Nuevo, C.A.");
+    await dialog.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(page.getByRole("status")).toHaveText("Cliente J-40987654-3 actualizado.");
+
+    await page.goto(`/facturas/${inv.id}`);
+    await expect(page.getByText("Abastos La Esquina, C.A.").first()).toBeVisible();
+    await expect(page.getByText("Abastos La Esquina Nuevo, C.A.")).toHaveCount(0);
+
+    await page.emulateMedia({ media: "print" });
+    await expect(page.getByText("Abastos La Esquina, C.A. (J-40987654-3)")).toBeVisible();
+    await expect(page.getByText("Abastos La Esquina Nuevo, C.A.")).toHaveCount(0);
+  });
 });
 
 test.describe("customers role restriction", () => {
   for (const role of ["purchasing", "warehouse"] as const) {
     test(`hides Clientes from ${role} sidebar, shows 403 alert on direct URL, and rejects API`, async ({
       page,
+      request,
     }) => {
       await resetDatabase();
+      const customer = await givenCustomer(request, {
+        rif: "J-40987654-3",
+        name: "Abastos La Esquina, C.A.",
+      });
       await signIn(page, SEED_USERS[role]);
       await page.goto("/productos");
 
@@ -220,6 +304,10 @@ test.describe("customers role restriction", () => {
       await expect(page.getByRole("button", { name: "Nuevo cliente" })).toHaveCount(0);
 
       expect((await page.request.get("/api/customers")).status()).toBe(403);
+      const putRes = await page.request.put(`/api/customers/${customer.id}`, {
+        data: { rif: customer.rif, name: "Nombre no autorizado" },
+      });
+      expect(putRes.status()).toBe(403);
     });
   }
 });

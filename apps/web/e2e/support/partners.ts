@@ -8,6 +8,7 @@ export type NewPartnerFixture = {
   phone?: string;
   email?: string;
   address?: string;
+  confirmExistingPartner?: boolean;
 };
 
 type CreatedPartner = {
@@ -33,6 +34,9 @@ async function givenPartner(
       ...(partner.phone === undefined ? {} : { phone: partner.phone }),
       ...(partner.email === undefined ? {} : { email: partner.email }),
       ...(partner.address === undefined ? {} : { address: partner.address }),
+      ...(partner.confirmExistingPartner === undefined
+        ? {}
+        : { confirmExistingPartner: partner.confirmExistingPartner }),
     },
   });
   if (!response.ok()) throw new Error(`Could not create ${partner.rif}: ${response.status()}`);

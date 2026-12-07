@@ -6,6 +6,7 @@ import {
   PARTNER_NAME_MAX_LENGTH,
   PARTNER_PHONE_MAX_LENGTH,
   type Partner,
+  type UpdatePartnerRequest,
 } from "@cuadre/contracts";
 import { parseRif } from "@cuadre/shared-kernel";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -76,6 +77,7 @@ const isFieldName = (name: string): name is keyof FormValues =>
 export type PartnerDialogMessages = {
   readonly form: {
     readonly title: string;
+    readonly editTitle: string;
     readonly rif: string;
     readonly rifPlaceholder: string;
     readonly rifHelp: string;
@@ -85,6 +87,7 @@ export type PartnerDialogMessages = {
     readonly emailPlaceholder: string;
     readonly address: string;
     readonly submit: string;
+    readonly editSubmit: string;
     readonly confirmExistingSubmit: string;
     readonly existingPartnerWarning: (rif: string, partnerName: string) => string;
     readonly submitting: string;
@@ -92,30 +95,52 @@ export type PartnerDialogMessages = {
   };
   readonly errors: {
     readonly FORBIDDEN: string;
+    readonly NOT_FOUND: string;
     readonly saveFailed: string;
   };
 };
+
+export type PartnerDialogState = { mode: "create" } | { mode: "edit"; partner: Partner };
+export type PartnerSavedOutcome = "created" | "promoted" | "updated";
 
 type ExistingPartnerPrompt = {
   readonly rif: string;
   readonly name: string;
 };
 
-export function CreatePartnerDialog({
-  open,
+const EMPTY_VALUES: FormValues = { rif: "", name: "", phone: "", email: "", address: "" };
+
+function toFormValues(partner: Partner): FormValues {
+  return {
+    rif: partner.rif,
+    name: partner.name,
+    phone: partner.phone ?? "",
+    email: partner.email ?? "",
+    address: partner.address ?? "",
+  };
+}
+
+export function PartnerDialog({
+  dialog,
   onClose,
   onSaved,
   isPending,
-  onSubmitPartner,
+  onCreatePartner,
+  onUpdatePartner,
   messages,
 }: {
-  open: boolean;
+  dialog: PartnerDialogState | undefined;
   onClose: () => void;
-  onSaved: (rif: string, promoted: boolean) => void;
+  onSaved: (rif: string, outcome: PartnerSavedOutcome) => void;
   isPending: boolean;
-  onSubmitPartner: (request: CreatePartnerRequest) => Promise<ApiResult<Partner>>;
+  onCreatePartner: (request: CreatePartnerRequest) => Promise<ApiResult<Partner>>;
+  onUpdatePartner: (id: string, request: UpdatePartnerRequest) => Promise<ApiResult<Partner>>;
   messages: PartnerDialogMessages;
 }) {
+  const open = dialog !== undefined;
+  const editingPartner = dialog?.mode === "edit" ? dialog.partner : undefined;
+  const isEdit = editingPartner !== undefined;
+
   const [formError, setFormError] = useState<string | undefined>(undefined);
   const [existingPartner, setExistingPartner] = useState<ExistingPartnerPrompt | undefined>(
     undefined,
@@ -125,7 +150,7 @@ export function CreatePartnerDialog({
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: { rif: "", name: "", phone: "", email: "", address: "" },
+    defaultValues: EMPTY_VALUES,
   });
   const { reset, setFocus } = form;
 
@@ -133,8 +158,8 @@ export function CreatePartnerDialog({
     if (!open) return;
     setFormError(undefined);
     setExistingPartner(undefined);
-    reset({ rif: "", name: "", phone: "", email: "", address: "" });
-  }, [open, reset]);
+    reset(editingPartner !== undefined ? toFormValues(editingPartner) : EMPTY_VALUES);
+  }, [open, editingPartner, reset]);
 
   useEffect(() => {
     if (formError !== undefined) alertRef.current?.focus();
@@ -146,27 +171,37 @@ export function CreatePartnerDialog({
 
   async function onSubmit(values: FormValues) {
     setFormError(undefined);
-    const parsedRif = parseRif(values.rif);
-    const confirming =
-      existingPartner !== undefined && parsedRif.ok && parsedRif.value === existingPartner.rif;
-
-    const result = await onSubmitPartner({
+    const basePayload: UpdatePartnerRequest = {
       rif: values.rif,
       name: values.name,
       phone: values.phone.trim() === "" ? null : values.phone.trim(),
       email: values.email.trim() === "" ? null : values.email.trim(),
       address: values.address.trim() === "" ? null : values.address.trim(),
-      ...(confirming ? { confirmExistingPartner: true } : {}),
-    });
+    };
+
+    const parsedRif = parseRif(values.rif);
+    const confirming =
+      !isEdit &&
+      existingPartner !== undefined &&
+      parsedRif.ok &&
+      parsedRif.value === existingPartner.rif;
+
+    const result =
+      editingPartner !== undefined
+        ? await onUpdatePartner(editingPartner.id, basePayload)
+        : await onCreatePartner({
+            ...basePayload,
+            ...(confirming ? { confirmExistingPartner: true } : {}),
+          });
 
     if (result.ok) {
-      onSaved(result.value.rif, confirming);
+      onSaved(result.value.rif, isEdit ? "updated" : confirming ? "promoted" : "created");
       return;
     }
 
     const failure = result.error;
     if (failure.code === "UNAUTHORIZED") return;
-    if (failure.code === "PARTNER_ALREADY_EXISTS") {
+    if (!isEdit && failure.code === "PARTNER_ALREADY_EXISTS") {
       setExistingPartner({
         rif: failure.rif ?? (parsedRif.ok ? parsedRif.value : values.rif),
         name: failure.partnerName ?? "",
@@ -198,6 +233,10 @@ export function CreatePartnerDialog({
       }
       if (focused) return;
     }
+    if (failure.code === "NOT_FOUND") {
+      setFormError(messages.errors.NOT_FOUND);
+      return;
+    }
     if (failure.code === "FORBIDDEN") {
       setFormError(messages.errors.FORBIDDEN);
       return;
@@ -214,11 +253,11 @@ export function CreatePartnerDialog({
       <DialogContent
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          setFocus("rif");
+          setFocus(isEdit ? "name" : "rif");
         }}
       >
         <DialogHeader>
-          <DialogTitle>{messages.form.title}</DialogTitle>
+          <DialogTitle>{isEdit ? messages.form.editTitle : messages.form.title}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
@@ -314,7 +353,7 @@ export function CreatePartnerDialog({
               )}
             />
 
-            {existingPartner === undefined ? null : (
+            {!isEdit && existingPartner !== undefined ? (
               <Alert
                 ref={existingAlertRef}
                 variant="warning"
@@ -326,7 +365,7 @@ export function CreatePartnerDialog({
                   ? messages.form.existingPartnerWarning(existingPartner.rif, existingPartner.name)
                   : errorMessages.PARTNER_ALREADY_EXISTS({ rif: existingPartner.rif })}
               </Alert>
-            )}
+            ) : null}
 
             {formError === undefined ? null : (
               <Alert
@@ -347,9 +386,11 @@ export function CreatePartnerDialog({
               <Button type="submit" loading={isPending}>
                 {isPending
                   ? messages.form.submitting
-                  : existingPartner !== undefined
-                    ? messages.form.confirmExistingSubmit
-                    : messages.form.submit}
+                  : isEdit
+                    ? messages.form.editSubmit
+                    : existingPartner !== undefined
+                      ? messages.form.confirmExistingSubmit
+                      : messages.form.submit}
               </Button>
             </DialogFooter>
           </form>

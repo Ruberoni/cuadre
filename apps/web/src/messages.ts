@@ -340,6 +340,8 @@ export function partnerFieldMessage(field: string, code: string): string | undef
 export const suppliersMessages = {
   pageTitle: "Proveedores",
   newPartner: "Nuevo proveedor",
+  editAction: "Editar",
+  editActionLabel: (name: string) => `Editar ${name}`,
   searchPlaceholder: "Buscar por razón social o RIF",
   tableCaption: (sortedBy: string) => `Proveedores, ordenados por ${sortedBy}`,
   columns: {
@@ -347,6 +349,7 @@ export const suppliersMessages = {
     name: "Razón social",
     phone: "Teléfono",
     email: "Correo electrónico",
+    actions: "Acciones",
   },
   emptyCell: "—",
   pager: (from: number, to: number, total: number) => `${from}–${to} de ${total} proveedores`,
@@ -354,6 +357,7 @@ export const suppliersMessages = {
   nextPage: "Página siguiente",
   created: (rif: string) => `Proveedor ${rif} creado.`,
   promoted: (rif: string) => `Proveedor ${rif} agregado.`,
+  updated: (rif: string) => `Proveedor ${rif} actualizado.`,
   empty: {
     title: "Aún no hay proveedores",
     description: "Los proveedores se usan en las órdenes de compra y los pagos.",
@@ -367,6 +371,7 @@ export const suppliersMessages = {
   retry: "Reintentar",
   form: {
     title: "Nuevo proveedor",
+    editTitle: "Editar proveedor",
     rif: "RIF",
     rifPlaceholder: "J-12345678-9",
     rifHelp: "Ej.: J-12345678-9. Se normaliza automáticamente.",
@@ -376,6 +381,7 @@ export const suppliersMessages = {
     emailPlaceholder: "nombre@empresa.com",
     address: "Dirección",
     submit: "Guardar proveedor",
+    editSubmit: "Guardar cambios",
     confirmExistingSubmit: "Agregar como proveedor",
     existingPartnerWarning: (rif: string, partnerName: string) =>
       `El RIF ${rif} ya pertenece al tercero «${partnerName}». Al confirmar, también se registrará como proveedor conservando sus datos actuales.`,
@@ -384,6 +390,7 @@ export const suppliersMessages = {
   },
   errors: {
     FORBIDDEN: "Solo un administrador o compras puede gestionar proveedores.",
+    NOT_FOUND: "No se encontró el proveedor.",
     saveFailed: "No se pudo guardar el proveedor. Revisar la conexión e intentar de nuevo.",
   },
 } as const;
@@ -391,6 +398,8 @@ export const suppliersMessages = {
 export const customersMessages = {
   pageTitle: "Clientes",
   newPartner: "Nuevo cliente",
+  editAction: "Editar",
+  editActionLabel: (name: string) => `Editar ${name}`,
   searchPlaceholder: "Buscar por razón social o RIF",
   tableCaption: (sortedBy: string) => `Clientes, ordenados por ${sortedBy}`,
   columns: {
@@ -398,6 +407,7 @@ export const customersMessages = {
     name: "Razón social",
     phone: "Teléfono",
     email: "Correo electrónico",
+    actions: "Acciones",
   },
   emptyCell: "—",
   pager: (from: number, to: number, total: number) => `${from}–${to} de ${total} clientes`,
@@ -405,6 +415,7 @@ export const customersMessages = {
   nextPage: "Página siguiente",
   created: (rif: string) => `Cliente ${rif} creado.`,
   promoted: (rif: string) => `Cliente ${rif} agregado.`,
+  updated: (rif: string) => `Cliente ${rif} actualizado.`,
   empty: {
     title: "Aún no hay clientes",
     description: "Los clientes se usan en los pedidos, las facturas y los cobros.",
@@ -418,6 +429,7 @@ export const customersMessages = {
   retry: "Reintentar",
   form: {
     title: "Nuevo cliente",
+    editTitle: "Editar cliente",
     rif: "RIF",
     rifPlaceholder: "J-12345678-9",
     rifHelp: "Ej.: J-12345678-9 o V-12345678-1. Se normaliza automáticamente.",
@@ -427,6 +439,7 @@ export const customersMessages = {
     emailPlaceholder: "nombre@empresa.com",
     address: "Dirección",
     submit: "Guardar cliente",
+    editSubmit: "Guardar cambios",
     confirmExistingSubmit: "Agregar como cliente",
     existingPartnerWarning: (rif: string, partnerName: string) =>
       `El RIF ${rif} ya pertenece al tercero «${partnerName}». Al confirmar, también se registrará como cliente conservando sus datos actuales.`,
@@ -435,6 +448,7 @@ export const customersMessages = {
   },
   errors: {
     FORBIDDEN: "Solo un administrador o ventas puede gestionar clientes.",
+    NOT_FOUND: "No se encontró el cliente.",
     saveFailed: "No se pudo guardar el cliente. Revisar la conexión e intentar de nuevo.",
   },
 } as const;

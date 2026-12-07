@@ -5,6 +5,7 @@ import type {
   Partner,
   PartnerSortField,
   Role,
+  UpdatePartnerRequest,
 } from "@cuadre/contracts";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { SearchIcon } from "lucide-react";
@@ -12,10 +13,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ApiResult } from "@/api/client";
 import { usePageTitle, useSignedInUser, useStatusAnnouncer } from "@/components/app-layout";
 import { type Column, DataTable, Pager, type SortOrder } from "@/components/data-table";
+import { EmptyState } from "@/components/empty-state";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CreatePartnerDialog, type PartnerDialogMessages } from "./create-partner-dialog";
+import {
+  PartnerDialog,
+  type PartnerDialogMessages,
+  type PartnerDialogState,
+} from "./partner-dialog";
 import type { PartnersSearch } from "./search";
 
 const SEARCH_DEBOUNCE_MS = 250;
@@ -23,6 +29,8 @@ const SEARCH_DEBOUNCE_MS = 250;
 export type PartnerListMessages = PartnerDialogMessages & {
   readonly pageTitle: string;
   readonly newPartner: string;
+  readonly editAction: string;
+  readonly editActionLabel: (name: string) => string;
   readonly searchPlaceholder: string;
   readonly tableCaption: (sortedBy: string) => string;
   readonly columns: {
@@ -30,6 +38,7 @@ export type PartnerListMessages = PartnerDialogMessages & {
     readonly name: string;
     readonly phone: string;
     readonly email: string;
+    readonly actions: string;
   };
   readonly emptyCell: string;
   readonly pager: (from: number, to: number, total: number) => string;
@@ -37,6 +46,7 @@ export type PartnerListMessages = PartnerDialogMessages & {
   readonly nextPage: string;
   readonly created: (rif: string) => string;
   readonly promoted: (rif: string) => string;
+  readonly updated: (rif: string) => string;
   readonly empty: {
     readonly title: string;
     readonly description: string;
@@ -62,6 +72,8 @@ export function PartnerListPage({
   useList,
   isCreating,
   onCreate,
+  isUpdating,
+  onUpdate,
   messages,
 }: {
   roles: Readonly<Record<"read" | "write", readonly Role[]>>;
@@ -70,23 +82,25 @@ export function PartnerListPage({
   useList: (query: ListPartnersQuery, enabled: boolean) => UseQueryResult<ListPartnersResponse>;
   isCreating: boolean;
   onCreate: (request: CreatePartnerRequest) => Promise<ApiResult<Partner>>;
+  isUpdating: boolean;
+  onUpdate: (id: string, request: UpdatePartnerRequest) => Promise<ApiResult<Partner>>;
   messages: PartnerListMessages;
 }) {
   usePageTitle(messages.pageTitle);
   const role = useSignedInUser().role;
   const canAccess = roles.read.includes(role);
-  const canCreate = roles.write.includes(role);
+  const canWrite = roles.write.includes(role);
   const { q, sort, order, page } = search;
   const announce = useStatusAnnouncer();
   const partners = useList({ q, sort, order, page }, canAccess);
 
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialog, setDialog] = useState<PartnerDialogState | undefined>(undefined);
   const [typed, setTyped] = useState(q ?? "");
   const searchRef = useRef<HTMLInputElement>(null);
   const navigatedQ = useRef(q);
 
-  const columns: readonly Column<Partner, PartnerSortField>[] = useMemo(
-    () => [
+  const columns: readonly Column<Partner, PartnerSortField>[] = useMemo(() => {
+    const base: Column<Partner, PartnerSortField>[] = [
       {
         id: "rif",
         header: messages.columns.rif,
@@ -119,9 +133,27 @@ export function PartnerListPage({
           </span>
         ),
       },
-    ],
-    [messages],
-  );
+    ];
+    if (canWrite) {
+      base.push({
+        id: "actions",
+        header: messages.columns.actions,
+        align: "right",
+        cell: (partner) => (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label={messages.editActionLabel(partner.name)}
+            onClick={() => setDialog({ mode: "edit", partner })}
+          >
+            {messages.editAction}
+          </Button>
+        ),
+      });
+    }
+    return base;
+  }, [canWrite, messages]);
 
   useEffect(() => {
     if (q === navigatedQ.current) return;
@@ -188,8 +220,8 @@ export function PartnerListPage({
           title={messages.empty.title}
           description={messages.empty.description}
           action={
-            canCreate ? (
-              <Button type="button" onClick={() => setDialogOpen(true)}>
+            canWrite ? (
+              <Button type="button" onClick={() => setDialog({ mode: "create" })}>
                 {messages.newPartner}
               </Button>
             ) : undefined
@@ -213,8 +245,8 @@ export function PartnerListPage({
                 className="pl-9"
               />
             </div>
-            {canCreate ? (
-              <Button type="button" onClick={() => setDialogOpen(true)}>
+            {canWrite ? (
+              <Button type="button" onClick={() => setDialog({ mode: "create" })}>
                 {messages.newPartner}
               </Button>
             ) : null}
@@ -275,37 +307,24 @@ export function PartnerListPage({
         </>
       )}
 
-      <CreatePartnerDialog
-        open={dialogOpen}
-        onClose={() => setDialogOpen(false)}
-        onSaved={(rif, promoted) => {
-          setDialogOpen(false);
-          announce(promoted ? messages.promoted(rif) : messages.created(rif), {
-            persistAcrossNextNavigation: false,
-          });
+      <PartnerDialog
+        dialog={dialog}
+        onClose={() => setDialog(undefined)}
+        onSaved={(rif, outcome) => {
+          setDialog(undefined);
+          const message =
+            outcome === "updated"
+              ? messages.updated(rif)
+              : outcome === "promoted"
+                ? messages.promoted(rif)
+                : messages.created(rif);
+          announce(message, { persistAcrossNextNavigation: false });
         }}
-        isPending={isCreating}
-        onSubmitPartner={onCreate}
+        isPending={dialog?.mode === "edit" ? isUpdating : isCreating}
+        onCreatePartner={onCreate}
+        onUpdatePartner={onUpdate}
         messages={messages}
       />
-    </div>
-  );
-}
-
-function EmptyState({
-  title,
-  description,
-  action,
-}: {
-  title: string;
-  description: string;
-  action?: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col items-center gap-2 rounded-md border border-border px-6 py-12 text-center">
-      <p className="text-section-title">{title}</p>
-      <p className="text-body text-muted-foreground">{description}</p>
-      {action === undefined ? null : <div className="pt-2">{action}</div>}
     </div>
   );
 }
