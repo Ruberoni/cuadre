@@ -5,10 +5,10 @@ Partners (`Partner`, `Supplier`, `Customer`): one `Partner` per `Rif` (`is_suppl
 ## Layout
 
 ```
-domain/           pure rules, no I/O: PartnerName, optional contact parsers, createSupplier, createCustomer, reconstitutePartner (uses Rif from @cuadre/shared-kernel)
-application/      use cases (createSupplier, listSuppliers, createCustomer, listCustomers) + partner repository port
+domain/           pure rules, no I/O: PartnerName, optional contact parsers, validatePartnerInput, createSupplier, createCustomer, reconstitutePartner (uses Rif from @cuadre/shared-kernel)
+application/      use cases (create/list/get/update for suppliers and customers) + partner repository port
 infrastructure/   partners.table.ts (Drizzle, schema `partners`), Drizzle repository, seed
-http/             Hono/OpenAPI routes (`/suppliers`, `/customers`), shared DTO mapper, exhaustive error-to-status maps
+http/             Hono/OpenAPI routes (`/suppliers`, `/suppliers/{id}`, `/customers`, `/customers/{id}`), shared DTO mapper, exhaustive error-to-status maps
 index.ts          the ONLY public API: createPartnersModule({ db }) -> { routes, seed }
 ```
 

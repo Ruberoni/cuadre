@@ -24,13 +24,17 @@ type PartnerInput = {
 export type SupplierInput = PartnerInput;
 export type CustomerInput = PartnerInput;
 
-/** A valid partner that has not been stored yet. */
-export type NewPartner = {
+/** Validated partner fields shared by creation and update. */
+export type PartnerData = {
   readonly rif: Rif;
   readonly name: PartnerName;
   readonly phone: string | null;
   readonly email: string | null;
   readonly address: string | null;
+};
+
+/** A valid partner that has not been stored yet. */
+export type NewPartner = PartnerData & {
   readonly isSupplier: boolean;
   readonly isCustomer: boolean;
 };
@@ -42,11 +46,10 @@ type PartnerValidationFailure = ValidationFailure<PartnerField, PartnerIssueCode
 export type SupplierValidationFailure = PartnerValidationFailure;
 export type CustomerValidationFailure = PartnerValidationFailure;
 
-/** Enforces every partner rule and reports all invalid fields at once. */
-function createPartnerForRole(
+/** Enforces every partner field rule and reports all invalid fields at once. */
+export function validatePartnerInput(
   input: PartnerInput,
-  roles: { readonly isSupplier: boolean; readonly isCustomer: boolean },
-): { ok: true; value: NewPartner } | PartnerValidationFailure {
+): { ok: true; value: PartnerData } | PartnerValidationFailure {
   const rif = parseRif(input.rif);
   const name = parsePartnerName(input.name);
   const phone = parsePartnerPhone(input.phone);
@@ -70,6 +73,19 @@ function createPartnerForRole(
     phone: phone.value,
     email: email.value,
     address: address.value,
+  });
+}
+
+/** Enforces every partner rule and reports all invalid fields at once. */
+function createPartnerForRole(
+  input: PartnerInput,
+  roles: { readonly isSupplier: boolean; readonly isCustomer: boolean },
+): { ok: true; value: NewPartner } | PartnerValidationFailure {
+  const validated = validatePartnerInput(input);
+  if (!validated.ok) return validated;
+
+  return ok({
+    ...validated.value,
     isSupplier: roles.isSupplier,
     isCustomer: roles.isCustomer,
   });

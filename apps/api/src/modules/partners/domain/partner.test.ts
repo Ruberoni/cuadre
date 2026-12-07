@@ -1,5 +1,72 @@
 import { describe, expect, it } from "vitest";
-import { createCustomer, createSupplier, reconstitutePartner } from "./partner.ts";
+import {
+  createCustomer,
+  createSupplier,
+  reconstitutePartner,
+  validatePartnerInput,
+} from "./partner.ts";
+
+describe("validatePartnerInput", () => {
+  it("normalises RIF, email, and trims legal name and optional contact fields", () => {
+    const result = validatePartnerInput({
+      rif: "j301234561",
+      name: "  Distribuidora Andina 2020, C.A.  ",
+      phone: " +58 212-555-0199 ",
+      email: "  Admin@Andina.TEST  ",
+      address: "  Av. Principal, Caracas  ",
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        rif: "J-30123456-1",
+        name: "Distribuidora Andina 2020, C.A.",
+        phone: "+58 212-555-0199",
+        email: "admin@andina.test",
+        address: "Av. Principal, Caracas",
+      },
+    });
+  });
+
+  it("clears blank optional contact fields to null", () => {
+    const result = validatePartnerInput({
+      rif: "J-30123456-1",
+      name: "Distribuidora Andina 2020, C.A.",
+      phone: "   ",
+      email: "",
+      address: null,
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        rif: "J-30123456-1",
+        name: "Distribuidora Andina 2020, C.A.",
+        phone: null,
+        email: null,
+        address: null,
+      },
+    });
+  });
+
+  it("reports all invalid fields including wrong RIF check digit", () => {
+    const result = validatePartnerInput({
+      rif: "J-30123456-7",
+      name: "   ",
+      email: "not-an-email",
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error: "VALIDATION_ERROR",
+      issues: [
+        { field: "rif", code: "INVALID_CHECK_DIGIT" },
+        { field: "name", code: "REQUIRED" },
+        { field: "email", code: "INVALID_FORMAT" },
+      ],
+    });
+  });
+});
 
 describe("createSupplier", () => {
   it("creates a normalised supplier with optional contact fields", () => {

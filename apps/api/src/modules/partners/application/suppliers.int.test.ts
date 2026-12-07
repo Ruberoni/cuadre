@@ -6,8 +6,10 @@ import { createDrizzlePartnerRepository } from "../infrastructure/drizzle-partne
 import { seedPartners } from "../infrastructure/seed-partners.ts";
 import { createCustomerUseCase } from "./create-customer.ts";
 import { createSupplierUseCase } from "./create-supplier.ts";
+import { getSupplierUseCase } from "./get-supplier.ts";
 import { listCustomersUseCase } from "./list-customers.ts";
 import { listSuppliersUseCase } from "./list-suppliers.ts";
+import { updateSupplierUseCase } from "./update-supplier.ts";
 
 const { db, close } = createDb(testDatabaseUrl());
 const partners = createDrizzlePartnerRepository(db);
@@ -169,5 +171,182 @@ describe("createSupplierUseCase & listSuppliersUseCase", () => {
     const customers = await listCustomersUseCase(partners, { sort: "name", order: "asc", page: 1 });
     expect(suppliers.total).toBe(5);
     expect(customers.total).toBe(7);
+  });
+});
+
+describe("getSupplierUseCase & updateSupplierUseCase", () => {
+  it("fetches a supplier by id and returns NOT_FOUND for unknown, non-UUID, or customer-only ids", async () => {
+    const supplier = await createSupplierUseCase(partners, {
+      rif: "J-30123456-1",
+      name: "Distribuidora Andina, C.A.",
+    });
+    const customer = await createCustomerUseCase(partners, {
+      rif: "J-40987654-3",
+      name: "Abastos La Esquina, C.A.",
+    });
+    expect(supplier.ok && customer.ok).toBe(true);
+    if (!supplier.ok || !customer.ok) return;
+
+    expect(await getSupplierUseCase(partners, supplier.value.id)).toEqual({
+      ok: true,
+      value: supplier.value,
+    });
+    expect(await getSupplierUseCase(partners, "not-a-uuid")).toEqual({
+      ok: false,
+      error: "NOT_FOUND",
+    });
+    expect(await getSupplierUseCase(partners, "00000000-0000-4000-8000-000000000099")).toEqual({
+      ok: false,
+      error: "NOT_FOUND",
+    });
+    expect(await getSupplierUseCase(partners, customer.value.id)).toEqual({
+      ok: false,
+      error: "NOT_FOUND",
+    });
+  });
+
+  it("updates fields, clears optional contact fields, and allows keeping the same RIF", async () => {
+    const created = await createSupplierUseCase(partners, {
+      rif: "J-30123456-1",
+      name: "Distribuidora Andina, C.A.",
+      phone: "+58 212-555-0101",
+      email: "ventas@andina.test",
+      address: "Zona Industrial La Yaguara, Caracas",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+
+    const updated = await updateSupplierUseCase(partners, created.value.id, {
+      rif: "j301234561",
+      name: "  Distribuidora Andina 2020, C.A.  ",
+      phone: "   ",
+      email: "",
+      address: null,
+    });
+
+    expect(updated).toEqual({
+      ok: true,
+      value: {
+        id: created.value.id,
+        rif: "J-30123456-1",
+        name: "Distribuidora Andina 2020, C.A.",
+        phone: null,
+        email: null,
+        address: null,
+        isSupplier: true,
+        isCustomer: false,
+      },
+    });
+  });
+
+  it("reflects a dual-role partner rename in both supplier and customer lists", async () => {
+    const created = await createSupplierUseCase(partners, {
+      rif: "J-30123456-1",
+      name: "Distribuidora Andina, C.A.",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+
+    const promoted = await createCustomerUseCase(partners, {
+      rif: "J-30123456-1",
+      name: "Distribuidora Andina, C.A.",
+      confirmExistingPartner: true,
+    });
+    expect(promoted.ok).toBe(true);
+
+    const updated = await updateSupplierUseCase(partners, created.value.id, {
+      rif: "J-30123456-1",
+      name: "Distribuidora Andina 2020, C.A.",
+    });
+    expect(updated.ok).toBe(true);
+    if (!updated.ok) return;
+    expect(updated.value.isSupplier).toBe(true);
+    expect(updated.value.isCustomer).toBe(true);
+
+    const suppliers = await listSuppliersUseCase(partners, { sort: "name", order: "asc", page: 1 });
+    const customers = await listCustomersUseCase(partners, { sort: "name", order: "asc", page: 1 });
+    expect(suppliers.items.map((item) => item.name)).toEqual(["Distribuidora Andina 2020, C.A."]);
+    expect(customers.items.map((item) => item.name)).toEqual(["Distribuidora Andina 2020, C.A."]);
+  });
+
+  it("rejects changing RIF to another partner's RIF (same role or customer-only)", async () => {
+    const first = await createSupplierUseCase(partners, {
+      rif: "J-30123456-1",
+      name: "Distribuidora Andina, C.A.",
+    });
+    await createSupplierUseCase(partners, {
+      rif: "J-40234567-4",
+      name: "Alimentos del Sur, C.A.",
+    });
+    await createCustomerUseCase(partners, {
+      rif: "J-40987654-3",
+      name: "Abastos La Esquina, C.A.",
+    });
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+
+    const sameRoleConflict = await updateSupplierUseCase(partners, first.value.id, {
+      rif: "j402345674",
+      name: "Distribuidora Andina, C.A.",
+    });
+    expect(sameRoleConflict).toEqual({
+      ok: false,
+      error: "RIF_ALREADY_EXISTS",
+      rif: "J-40234567-4",
+    });
+
+    const otherRoleConflict = await updateSupplierUseCase(partners, first.value.id, {
+      rif: "j409876543",
+      name: "Distribuidora Andina, C.A.",
+    });
+    expect(otherRoleConflict).toEqual({
+      ok: false,
+      error: "RIF_ALREADY_EXISTS",
+      rif: "J-40987654-3",
+    });
+  });
+
+  it("rejects invalid RIF check digit and returns NOT_FOUND for unknown, non-UUID, or customer-only ids", async () => {
+    const supplier = await createSupplierUseCase(partners, {
+      rif: "J-30123456-1",
+      name: "Distribuidora Andina, C.A.",
+    });
+    const customer = await createCustomerUseCase(partners, {
+      rif: "J-40987654-3",
+      name: "Abastos La Esquina, C.A.",
+    });
+    expect(supplier.ok && customer.ok).toBe(true);
+    if (!supplier.ok || !customer.ok) return;
+
+    const badRif = await updateSupplierUseCase(partners, supplier.value.id, {
+      rif: "J-30123456-7",
+      name: "Distribuidora Andina, C.A.",
+    });
+    expect(badRif).toEqual({
+      ok: false,
+      error: "VALIDATION_ERROR",
+      issues: [{ field: "rif", code: "INVALID_CHECK_DIGIT" }],
+    });
+
+    expect(
+      await updateSupplierUseCase(partners, "not-a-uuid", {
+        rif: "J-30123456-1",
+        name: "Distribuidora Andina, C.A.",
+      }),
+    ).toEqual({ ok: false, error: "NOT_FOUND" });
+
+    expect(
+      await updateSupplierUseCase(partners, "00000000-0000-4000-8000-000000000099", {
+        rif: "J-30123456-1",
+        name: "Distribuidora Andina, C.A.",
+      }),
+    ).toEqual({ ok: false, error: "NOT_FOUND" });
+
+    expect(
+      await updateSupplierUseCase(partners, customer.value.id, {
+        rif: "J-40987654-3",
+        name: "Abastos La Esquina Renovado, C.A.",
+      }),
+    ).toEqual({ ok: false, error: "NOT_FOUND" });
   });
 });

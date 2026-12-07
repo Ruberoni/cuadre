@@ -106,10 +106,12 @@ export {
   CUSTOMERS_PAGE_SIZE,
   Customer,
   type CustomerField,
+  CustomerIdParam,
   type CustomerIssueCode,
   type CustomerSortField,
   ListCustomersQuery,
   ListCustomersResponse,
+  UpdateCustomerRequest,
 } from "./partners/customers.ts";
 export {
   CreatePartnerRequest,
@@ -129,6 +131,7 @@ export {
   type PartnerIssueCode,
   type PartnerRole,
   type PartnerSortField,
+  UpdatePartnerRequest,
 } from "./partners/partners.ts";
 export {
   CreateSupplierRequest,
@@ -141,8 +144,10 @@ export {
   SUPPLIERS_PAGE_SIZE,
   Supplier,
   type SupplierField,
+  SupplierIdParam,
   type SupplierIssueCode,
   type SupplierSortField,
+  UpdateSupplierRequest,
 } from "./partners/suppliers.ts";
 export {
   CONTROL_NUMBER_MAX_LENGTH,

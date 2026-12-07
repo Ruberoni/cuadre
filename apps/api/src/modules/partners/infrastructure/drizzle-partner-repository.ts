@@ -1,5 +1,5 @@
 import type { PartnerRole } from "@cuadre/contracts";
-import { err } from "@cuadre/shared-kernel";
+import { err, ok } from "@cuadre/shared-kernel";
 import { and, asc, count, desc, eq, ilike, inArray, or, type SQL, sql } from "drizzle-orm";
 import type { Db } from "../../../db/client.ts";
 import { postgresError, UNIQUE_VIOLATION } from "../../../db/postgres-error.ts";
@@ -115,6 +115,31 @@ export function createDrizzlePartnerRepository(db: Db): PartnerRepository {
         error: "PARTNER_ALREADY_EXISTS",
         partnerName: reconstituted.name,
       };
+    },
+
+    async updateForRole(id, role, data) {
+      try {
+        const [row] = await db
+          .update(partnersTable)
+          .set({
+            rif: data.rif,
+            name: data.name,
+            phone: data.phone,
+            email: data.email,
+            address: data.address,
+          })
+          .where(and(eq(partnersTable.id, id), eq(roleColumn(role), true)))
+          .returning();
+        if (row === undefined) return err("NOT_FOUND");
+        return ok(toPartner(row));
+      } catch (error) {
+        // Only the RIF's own unique index means "the RIF exists": another constraint is a bug.
+        const { code, constraint } = postgresError(error);
+        if (code === UNIQUE_VIOLATION && constraint === RIF_UNIQUE_CONSTRAINT) {
+          return err("RIF_ALREADY_EXISTS");
+        }
+        throw error;
+      }
     },
 
     async listByRole(role, params) {
